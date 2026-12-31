@@ -1,6 +1,7 @@
 import type { ClipType } from "@cutroom/contracts/project";
 import { createFilmView } from "./filmView.ts";
 import {
+  createGroupView,
   createImageView,
   createPlateView,
   createShapeView,
@@ -15,6 +16,7 @@ const VIEWS: Record<Exclude<ClipType, "audio">, CreateView> = {
   film: createFilmView,
   image: createImageView,
   shape: createShapeView,
+  group: createGroupView,
   text: createTextView,
   video: (context, ...rest) =>
     (context.mode === "render" ? createPlateView : createVideoView)(context, ...rest),

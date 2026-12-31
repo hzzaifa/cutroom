@@ -2,6 +2,7 @@
 import type { RendererPage } from "@cutroom/contracts/runtime";
 import { Player } from "@cutroom/player/player";
 import type {} from "@cutroom/player/runtime/globals";
+import { findTextOnScreen } from "@cutroom/player/textOnScreen";
 import { query } from "../lib/dom.ts";
 import { synthesize } from "./synthesize.ts";
 
@@ -49,6 +50,8 @@ const renderer: RendererPage = {
       ),
 
   layers: (clip) => requirePlayer().sceneRuntime(clip)?.layers() ?? [],
+
+  texts: () => findTextOnScreen(requirePlayer()),
 
   filmInfo(clip) {
     const film = requirePlayer().view(clip)?.frame?.contentWindow?.__cutroomFilm;

@@ -1,10 +1,25 @@
 /** The shape of a project, as saved in project.json and as sent to the editor. Times are in seconds. */
 
-export const VISUAL_CLIP_TYPES = ["scene", "text", "image", "video", "film", "shape"] as const;
+export const VISUAL_CLIP_TYPES = [
+  "scene",
+  "text",
+  "image",
+  "video",
+  "film",
+  "shape",
+  "group",
+] as const;
 export const CLIP_TYPES = [...VISUAL_CLIP_TYPES, "audio"] as const;
 export type ClipType = (typeof CLIP_TYPES)[number];
 
-export const KEYFRAME_PROPERTIES = ["x", "y", "scale", "rotation", "opacity"] as const;
+export const KEYFRAME_PROPERTIES = [
+  ...["x", "y", "scale", "rotation", "opacity"],
+  ...["scaleX", "scaleY", "tiltX", "tiltY", "skew"],
+  ...["blur", "brightness", "contrast", "saturation", "hue"],
+  ...["glow", "grain", "split", "warp"],
+  ...["maskX", "maskY", "maskW", "maskH"],
+  ...["volume", "time"],
+] as const;
 export type KeyframeProperty = (typeof KEYFRAME_PROPERTIES)[number];
 
 export const TRANSITION_TYPES = [
@@ -19,7 +34,21 @@ export const TRANSITION_TYPES = [
 ] as const;
 export type TransitionType = (typeof TRANSITION_TYPES)[number];
 
-export type EasingName = "linear" | "in" | "out" | "inOut" | "back" | "hold";
+export const EASING_NAMES = [
+  "linear",
+  "in",
+  "out",
+  "inOut",
+  "back",
+  "hold",
+  "expo",
+  "spring",
+  "elastic",
+  "bounce",
+] as const;
+export type EasingName = (typeof EASING_NAMES)[number];
+/** x1, y1, x2, y2, as in CSS. */
+export type BezierEasing = [number, number, number, number];
 export type TrackKind = "visual" | "audio";
 export type AssetKind = "video" | "audio" | "image" | "font" | "film";
 export type PropValue = string | number;
@@ -28,7 +57,8 @@ export interface Keyframe {
   /** Seconds from the start of the clip. */
   t: number;
   v: number;
-  ease?: EasingName;
+  /** How it gets here from the keyframe before. */
+  ease?: EasingName | BezierEasing;
 }
 
 export type Keyframes = Partial<Record<KeyframeProperty, Keyframe[]>>;
@@ -55,9 +85,49 @@ export interface TextStyle {
 }
 
 export interface Reveal {
-  by: "words" | "letters" | "type" | "none";
+  /** "voice" shows each word when it is spoken. */
+  by: "words" | "letters" | "type" | "voice" | "none";
   stagger?: number;
   dur?: number;
+}
+
+/** Shows only part of a clip. Its place and size are the clip's maskX, maskY, maskW and maskH. */
+export interface Mask {
+  shape: "rect" | "ellipse" | "path";
+  /** SVG path data, in pixels from the centre of the frame. */
+  path?: string;
+  /** Width of the soft edge, in pixels. */
+  feather?: number;
+  /** Hides the inside instead. */
+  invert?: boolean;
+}
+
+/** Makes a colour see-through, such as a green screen. */
+export interface ColorKey {
+  /** Such as #00b140. */
+  color: string;
+  /** From 0, only this exact colour, to 1. */
+  tolerance?: number;
+  /** How gradually it ends, from 0 to 1. */
+  softness?: number;
+}
+
+/** Smooth random movement, the same every time. Each number is how far it goes. */
+export interface Wiggle {
+  x?: number;
+  y?: number;
+  rotation?: number;
+  scale?: number;
+  /** Changes of direction a second. */
+  speed?: number;
+  seed?: number;
+}
+
+/** A word in a recording, in seconds of the file. */
+export interface SpokenWord {
+  t: number;
+  end: number;
+  word: string;
 }
 
 export interface Clip {
@@ -94,12 +164,59 @@ export interface Clip {
   radius?: number;
   blend?: string;
   filter?: string;
+  /** On top of `scale`. */
+  scaleX?: number;
+  scaleY?: number;
+  /** Degrees the clip leans back or to the side, in perspective. */
+  tiltX?: number;
+  tiltY?: number;
+  /** Degrees. */
+  skew?: number;
+  /** The point it scales and turns around, in pixels from the centre of the frame. */
+  anchorX?: number;
+  anchorY?: number;
+  /** Pixels. */
+  blur?: number;
+  /** 1 leaves these three as they are. */
+  brightness?: number;
+  contrast?: number;
+  saturation?: number;
+  /** Degrees. */
+  hue?: number;
+  /** Size of the light around bright parts, in pixels. */
+  glow?: number;
+  /** From 0 to 1. */
+  grain?: number;
+  /** Pixels that red and blue are apart. */
+  split?: number;
+  /** Pixels that the picture is bent by. */
+  warp?: number;
+  key?: ColorKey;
+  mask?: Mask;
+  maskX?: number;
+  maskY?: number;
+  maskW?: number;
+  maskH?: number;
+  /** The id of a group that this clip is drawn in. */
+  group?: string;
+  /** The id of a clip whose movement this one follows. */
+  parent?: string;
+  wiggle?: Wiggle;
+  /** What keyframes do after the last one. */
+  loop?: "cycle" | "pingpong";
+  /** Shapes: the effects change everything behind the clip instead of the clip. */
+  adjust?: boolean;
+  /** The second of the source to show, in place of playing it. In a group, of all that is in it. */
+  time?: number;
   keyframes?: Keyframes;
   enter?: Transition;
   exit?: Transition;
 
   volume?: number;
   muted?: boolean;
+  /** Audio: Hz above and below which it gets quieter. */
+  lowpass?: number;
+  highpass?: number;
   fadeIn?: number;
   fadeOut?: number;
 }
@@ -132,6 +249,8 @@ export interface Asset {
   hasAudio?: boolean;
   /** Font family. */
   family?: string;
+  /** What is said in it. */
+  words?: SpokenWord[];
   /** The Web Audio code a sound was made with. */
   code?: string;
 
@@ -192,6 +311,8 @@ export interface SceneSummary {
   /** Changes whenever the source changes. */
   hash: string;
   props: PropDefinitions;
+  /** It uses the timeline's cues or spoken words. */
+  usesMoments?: boolean;
   problem?: string;
 }
 

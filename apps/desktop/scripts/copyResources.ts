@@ -1,4 +1,5 @@
 /** Puts everything the app needs besides its code next to it, so that nothing has to be installed. */
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -31,10 +32,24 @@ function copyExecutable(source: string, name: string): void {
   fs.chmodSync(target, 0o755);
 }
 
+/** Recognises speech with what the Mac brings along. Xcode before version 26 can't build it. */
+function buildSpeech(): void {
+  if (process.platform !== "darwin") return;
+  const target = `${process.arch === "arm64" ? "arm64" : "x86_64"}-apple-macosx13.0`;
+  const source = path.join(repo, "apps/server/native/speech.swift");
+  const output = path.join(resources, "speech");
+  try {
+    execFileSync("swiftc", ["-parse-as-library", "-O", "-target", target, source, "-o", output]);
+  } catch {
+    console.warn("The app will not recognise speech: Swift could not build speech.swift.");
+  }
+}
+
 checkFfmpeg();
 fs.mkdirSync(resources, { recursive: true });
 copyExecutable(ffmpeg, "ffmpeg");
 copyExecutable(ffprobe, "ffprobe");
+buildSpeech();
 fs.copyFileSync(`${ffmpeg}.LICENSE`, path.join(resources, "ffmpeg.LICENSE"));
 copyExecutable(path.resolve(import.meta.dirname, "../resources/cutroom-mcp"), "cutroom-mcp");
 fs.cpSync(path.join(repo, "apps/web/dist"), path.join(resources, "web"), { recursive: true });

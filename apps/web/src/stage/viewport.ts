@@ -4,6 +4,7 @@ import type { DrawnLayer } from "@cutroom/contracts/runtime";
 import { valueAt } from "@cutroom/player/keyframes";
 import { clamp } from "@cutroom/player/math";
 import type { ClipView } from "@cutroom/player/player";
+import { matrixOnScreen, parentTransform } from "@cutroom/player/transform";
 import { editor, SAME_TIME } from "../editor/state.ts";
 import { query } from "../lib/dom.ts";
 
@@ -66,12 +67,26 @@ export function clipBox(clip: Clip): Box | null {
   return { x: x - stage.x, y: y - stage.y, width, height };
 }
 
-const turn = (x: number, y: number, radians: number): [x: number, y: number] => [
-  x * Math.cos(radians) - y * Math.sin(radians),
-  x * Math.sin(radians) + y * Math.cos(radians),
-];
+/** How a clip is moved right now, around the centre of the frame. */
+const matrixOf = (clip: Clip): DOMMatrix => matrixOnScreen(editor.player.wrapper(clip.id));
 
-const rotationOf = (clip: Clip): number => (currentValue(clip, "rotation") * Math.PI) / 180;
+function transformPoint(matrix: DOMMatrix, x: number, y: number): [x: number, y: number] {
+  const point = new DOMPoint(x, y).matrixTransform(matrix);
+  return [point.x / point.w, point.y / point.w];
+}
+
+const scaleOf = ({ a, b, c, d }: DOMMatrix): number => Math.sqrt(Math.abs(a * d - b * c));
+
+/** A movement on screen, in the pixels that the clip's x and y count in. */
+export function toClipMovement(clip: Clip, dx: number, dy: number): [dx: number, dy: number] {
+  const groups = matrixOnScreen(editor.player.wrapper(clip.id)?.parentElement);
+  const parent = groups
+    .multiply(new DOMMatrix(parentTransform(editor.project, clip, editor.time)))
+    .inverse();
+  const [originX, originY] = transformPoint(parent, 0, 0);
+  const [x, y] = transformPoint(parent, dx / viewport.zoom, dy / viewport.zoom);
+  return [x - originX, y - originY];
+}
 
 /** A layer's box, relative to the stage: scene pixels moved the way the clip is. */
 export function layerBox(clip: Clip, n: number): Box | null {
@@ -79,14 +94,15 @@ export function layerBox(clip: Clip, n: number): Box | null {
   if (!element) return null;
   const { x, y, width, height } = element.getBoundingClientRect();
   const { project } = editor;
-  const scale = currentValue(clip, "scale");
-  const [centreX, centreY] = turn(
-    (x + width / 2 - project.width / 2) * scale,
-    (y + height / 2 - project.height / 2) * scale,
-    rotationOf(clip),
+  const matrix = matrixOf(clip);
+  const scale = scaleOf(matrix);
+  const [centreX, centreY] = transformPoint(
+    matrix,
+    x + width / 2 - project.width / 2,
+    y + height / 2 - project.height / 2,
   );
-  const left = centreX + project.width / 2 + currentValue(clip, "x") - (width * scale) / 2;
-  const top = centreY + project.height / 2 + currentValue(clip, "y") - (height * scale) / 2;
+  const left = centreX + project.width / 2 - (width * scale) / 2;
+  const top = centreY + project.height / 2 - (height * scale) / 2;
   return {
     x: viewport.x + left * viewport.zoom,
     y: viewport.y + top * viewport.zoom,
@@ -99,13 +115,10 @@ export function layerBox(clip: Clip, n: number): Box | null {
 function toScenePoint(clip: Clip, clientX: number, clientY: number): [x: number, y: number] {
   const stage = stageElement().getBoundingClientRect();
   const { width, height } = editor.project;
-  const scale = currentValue(clip, "scale") || 1;
-  const fromCentreX =
-    (clientX - stage.x - viewport.x) / viewport.zoom - width / 2 - currentValue(clip, "x");
-  const fromCentreY =
-    (clientY - stage.y - viewport.y) / viewport.zoom - height / 2 - currentValue(clip, "y");
-  const [x, y] = turn(fromCentreX, fromCentreY, -rotationOf(clip));
-  return [x / scale + width / 2, y / scale + height / 2];
+  const fromCentreX = (clientX - stage.x - viewport.x) / viewport.zoom - width / 2;
+  const fromCentreY = (clientY - stage.y - viewport.y) / viewport.zoom - height / 2;
+  const [x, y] = transformPoint(matrixOf(clip).inverse(), fromCentreX, fromCentreY);
+  return [x + width / 2, y + height / 2];
 }
 
 /** Every layer under a point, front to back. */

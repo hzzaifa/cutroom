@@ -1,6 +1,6 @@
 /** Moving and scaling on the canvas. The picture follows at once, and is saved at the end. */
 import type { Clip } from "@cutroom/contracts/project";
-import { poseTransform } from "@cutroom/player/player";
+import { clipTransform, parentTransform } from "@cutroom/player/transform";
 import { startDrag } from "../editor/drag.ts";
 import { applyOperations } from "../editor/project.ts";
 import { editor } from "../editor/state.ts";
@@ -9,7 +9,15 @@ import { roundTo } from "../lib/time.ts";
 import type { LayerHit } from "./hitTest.ts";
 import { keyframedPatch } from "./keyframedPatch.ts";
 import { drawOverlay } from "./overlay.ts";
-import { clipBox, currentValue, overlayElement, stageElement, viewport } from "./viewport.ts";
+import {
+  clipBox,
+  currentValue,
+  overlayElement,
+  stageElement,
+  timeInClip,
+  toClipMovement,
+  viewport,
+} from "./viewport.ts";
 
 /** How close to the centre a clip snaps to it, in screen pixels. */
 const CENTRE_SNAP = 9;
@@ -26,13 +34,16 @@ function constrain(dx: number, dy: number, { shiftKey }: PointerEvent): [dx: num
 function preview(clip: Clip, values: { x?: number; y?: number; scale?: number }): void {
   const wrapper = editor.player.wrapper(clip.id);
   if (!wrapper) return;
-  wrapper.style.transform = poseTransform({
+  const placement = {
     x: currentValue(clip, "x"),
     y: currentValue(clip, "y"),
     scale: currentValue(clip, "scale"),
     rotation: currentValue(clip, "rotation"),
     ...values,
-  });
+  };
+  wrapper.style.transform =
+    parentTransform(editor.project, clip, editor.time) +
+    clipTransform(clip, timeInClip(clip), placement);
   drawOverlay();
 }
 
@@ -43,11 +54,11 @@ export function startMove(start: PointerEvent, clip: Clip): void {
 
   startDrag(start, {
     move(dx, dy, event) {
-      const [moveX, moveY] = constrain(dx, dy, event);
+      const [moveX, moveY] = toClipMovement(clip, ...constrain(dx, dy, event));
       const snap = (value: number) =>
         Math.abs(value) < CENTRE_SNAP / viewport.zoom ? 0 : Math.round(value);
-      const x = snap(origin.x + moveX / viewport.zoom);
-      const y = snap(origin.y + moveY / viewport.zoom);
+      const x = snap(origin.x + moveX);
+      const y = snap(origin.y + moveY);
       guides.show(x === 0, y === 0);
       position = { x, y };
       preview(clip, position);

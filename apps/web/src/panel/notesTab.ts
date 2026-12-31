@@ -5,7 +5,7 @@ import { change } from "../editor/project.ts";
 import { selectClips } from "../editor/selection.ts";
 import { editor, findClip, formatProjectTime } from "../editor/state.ts";
 import { h, type Child } from "../lib/dom.ts";
-import { emptyState } from "./panelItem.ts";
+import { emptyState } from "./emptyState.ts";
 
 export function notesTab(): Child[] {
   const notes = editor.project.notes.toSorted(
@@ -15,10 +15,7 @@ export function notesTab(): Child[] {
   return [
     h("div", { class: "row" }, h("button", { class: "button", onclick: pin }, "Pin a note here")),
     notes.map(noteItem),
-    !notes.length &&
-      emptyState(
-        "Pin what you want changed to the moment it happens, then tell your agent to go through your notes.",
-      ),
+    !notes.length && emptyState("notes", "No notes yet"),
   ];
 }
 

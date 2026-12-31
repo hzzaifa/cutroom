@@ -2,8 +2,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { buildScene } from "@cutroom/scene/buildScene";
+import { momentsOf } from "@cutroom/contracts/moments";
 import type { Asset } from "@cutroom/contracts/project";
-import { getAudio, getPeaks, getVideoStill, plateFile } from "../media/derivedMedia.ts";
+import { getAudio, getPeaks, getVideoStill, plateAt, plateFile } from "../media/derivedMedia.ts";
 import { findAsset, requireClip, type OpenProject } from "../projects/openProject.ts";
 import { readSegment, sendHtml, type Exchange, type Route } from "./exchange.ts";
 import { notFound } from "./httpError.ts";
@@ -48,6 +49,7 @@ function sendScene(exchange: Exchange, clipId: string): void {
       height: data.height,
       fps: data.fps,
       dur: clip.dur * (clip.speed || 1) + (clip.in || 0),
+      moments: momentsOf(data, clip),
     },
     fonts,
     runtimeUrl: SCENE_RUNTIME,
@@ -72,19 +74,23 @@ export function addScript(html: string, source: string): string {
   return html.replace(place, (match) => match + script);
 }
 
-/** /plate/<project>/<clip>?f=12: the picture of a video clip at a frame. */
+/** /plate/<project>/<clip>?f=12: a video clip at a frame, or with ?t=1.5 at a second of its file. */
 export const plate: Route = async (exchange) => {
   const { cutroom, query } = exchange;
   const clipId = readSegment(exchange, 2);
   const frame = Math.max(0, Number(query.get("f")) || 0);
   const plates = cutroom.exporter.snapshot(query.get("snap"))?.plates.get(clipId);
-  if (plates) return sendFile(exchange, plateFile(plates, frame));
+  const sourceTime = query.has("t") ? Math.max(0, Number(query.get("t")) || 0) : null;
+  if (plates) {
+    const wanted = sourceTime === null ? frame : plateAt(plates, sourceTime);
+    return sendFile(exchange, plateFile(plates, wanted));
+  }
 
   const project = openProject(exchange);
   const clip = requireClip(project, clipId);
   const asset = findAsset(project.data, clip.asset);
   if (!asset) throw notFound("no media");
-  const time = (clip.in || 0) + (frame / project.data.fps) * (clip.speed || 1);
+  const time = sourceTime ?? (clip.in || 0) + (frame / project.data.fps) * (clip.speed || 1);
   sendFile(exchange, await getVideoStill(project, asset, time));
 };
 

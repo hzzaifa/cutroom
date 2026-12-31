@@ -6,7 +6,9 @@ import { clipTools } from "./tools/clipTools.ts";
 import { mediaTools } from "./tools/mediaTools.ts";
 import { pictureTools } from "./tools/pictureTools.ts";
 import { projectTools } from "./tools/projectTools.ts";
+import { reviewTools } from "./tools/reviewTools.ts";
 import { sceneTools } from "./tools/sceneTools.ts";
+import { voiceTools } from "./tools/voiceTools.ts";
 
 export interface JsonRpcMessage {
   jsonrpc: "2.0";
@@ -28,15 +30,17 @@ const TOOLS: Tool[] = [
   ...sceneTools,
   ...clipTools,
   ...mediaTools,
+  ...voiceTools,
   ...pictureTools,
+  ...reviewTools,
 ];
 
 const FALLBACK_VERSION = "2025-06-18";
 const VERSIONS = new Set(["2025-11-25", FALLBACK_VERSION, "2025-03-26", "2024-11-05"]);
 
-const INSTRUCTIONS = `Cutroom is a video editor you share with a person. You write scenes as HTML; they watch the timeline change live and edit it by hand.
-Call get_guide("start") before your first use in a session, then get_project. Read get_guide("scenes") before write_scene.
-Look at your work with contact_sheet and screenshot after each scene. Never call a video finished without having looked at it.
+const INSTRUCTIONS = `Cutroom is a video editor you share with a person. You cut footage, animate, composite, mix sound and draw shots as HTML; they watch the timeline change live and edit it by hand.
+Call get_guide("start") before your first use in a session, then get_project. Read get_guide("craft") and get_guide("scenes") before the first write_scene, and get_guide("motion") before you animate clips. It is for any kind of video, so let the material and the request decide the style. When something is timed to speech or music, call listen instead of guessing.
+Look at your work with contact_sheet and screenshot after each scene. Never call a video finished without having looked at it and called check.
 The person edits too: read the project again before big changes, and keep what they changed.`;
 
 /** After this long without a call, the editor says again that an agent is here, in milliseconds. */

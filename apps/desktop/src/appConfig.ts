@@ -7,10 +7,11 @@ import { readSettings } from "./settings.ts";
 const resourcesDir = (): string =>
   app.isPackaged ? process.resourcesPath : path.join(import.meta.dirname, "resources");
 
-/** The server finds the app's own ffmpeg through these. */
+/** The server finds the app's own programs through these. */
 export function useBundledTools(): void {
   process.env.CUTROOM_FFMPEG ??= path.join(resourcesDir(), "ffmpeg");
   process.env.CUTROOM_FFPROBE ??= path.join(resourcesDir(), "ffprobe");
+  process.env.CUTROOM_SPEECH ??= path.join(resourcesDir(), "speech");
 }
 
 /** From the repo it shares projects and settings with `bin/cutroom.mjs`. Installed, it has its own. */

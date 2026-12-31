@@ -20,6 +20,7 @@ export function trackRow(track: Track): HTMLElement {
         iconButton("trash", "Remove this empty track", () =>
           change({ op: "deleteTrack", id: track.id }),
         ),
+      lockButton(track),
       onOffButton(track),
     ),
     h(
@@ -40,6 +41,15 @@ function nameField({ id, name }: Track): HTMLElement {
   });
   return field;
 }
+
+/** Nobody can change what is on a locked track, and agents can't unlock it. */
+const lockButton = ({ id, locked = false }: Track): HTMLElement =>
+  iconButton(
+    locked ? "lock" : "unlock",
+    locked ? "Unlock" : "Lock, also for agents",
+    () => change({ op: "updateTrack", id, patch: { locked: !locked } }),
+    locked ? "" : "when-near",
+  );
 
 /** Sound tracks are muted, and the others are hidden. */
 function onOffButton({ id, kind, muted = false, hidden = false }: Track): HTMLElement {

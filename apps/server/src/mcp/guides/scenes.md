@@ -52,7 +52,7 @@ A scene is a piece of HTML that fills the frame. Its clock is controlled: time m
   const g = scene.canvas(); // full-size 2D context, cleared for you each frame
   scene.onFrame(({ t, p, frame }) => {
     // t seconds, p 0..1 through the clip
-    const r = 400 * scene.prog(0, 0.8, "out"); // 0..1 between two times; ease: linear in out inOut back expo
+    const r = 400 * scene.prog(0, 0.8, "out"); // 0..1 between two times; ease: linear in out inOut back expo spring elastic bounce
     g.beginPath();
     g.arc(scene.width / 2, scene.height / 2, r, 0, 7);
     g.fillStyle = scene.props.ink;
@@ -67,7 +67,7 @@ Set sizes and state from t each time. Never add to a variable frame by frame: sc
 
 ## Also available
 
-scene.width, height, fps, dur, props, t, frame, clamp, lerp, ease, scene.random(n) (same n, same number), scene.waitFor(promise) to hold the first frame until something has loaded. requestAnimationFrame, performance.now, Date.now and Math.random follow the scene's clock.
+scene.cue(name), scene.said(words) and scene.words for when things happen on the timeline (see the timing topic). scene.width, height, fps, dur, props, t, frame, clamp, lerp, ease, bezier(x1, y1, x2, y2), scene.random(n) (same n, same number), scene.waitFor(promise) to hold the first frame until something has loaded. requestAnimationFrame, performance.now, Date.now and Math.random follow the scene's clock.
 
 ## Rules
 

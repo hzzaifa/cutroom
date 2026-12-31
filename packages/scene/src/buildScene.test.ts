@@ -4,7 +4,13 @@ import { describeLayers } from "./layers.ts";
 import { readProps } from "./props.ts";
 
 const PROPS = '<script type="application/json" data-props>{"head":"Hi","size":4}</script>';
-const config = { width: 100, height: 100, fps: 30, dur: 2 };
+const config = {
+  width: 100,
+  height: 100,
+  fps: 30,
+  dur: 2,
+  moments: { cues: { "First drop!": 1.5 }, words: [] },
+};
 const build = (source: string, props = {}) =>
   buildScene({ source, props, config, runtimeUrl: "/runtime.js" });
 
@@ -26,6 +32,10 @@ describe("buildScene", () => {
   it("can't be broken out of by a prop value", () => {
     const html = build(`${PROPS}<p>{{head}}</p>`, { head: "</script><b>" });
     expect(html).not.toContain("</script><b>");
+  });
+
+  it("gives markers to the styles", () => {
+    expect(build("<p>x</p>")).toContain("--cue-first-drop:1.5s");
   });
 
   it("adds to a scene that brings its own head", () => {

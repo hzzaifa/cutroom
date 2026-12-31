@@ -8,6 +8,7 @@ import type { FilmDetails } from "../media/importMedia.ts";
 import { requireClip, viewProject } from "../projects/openProject.ts";
 import type { ProjectStore } from "../projects/projectStore.ts";
 import { hash } from "../projects/values.ts";
+import type { TextSample } from "./checkFilm.ts";
 import { drawContactSheet, layOutSheet, type SheetFrame } from "./contactSheet.ts";
 import { createQueue, type Queue } from "./queue.ts";
 import { RemoteRenderer } from "./rendererPage.ts";
@@ -90,6 +91,22 @@ export class PreviewRenderer {
       await renderer.load(this.view(slug), [clip]);
       await renderer.seek(time);
       return { layers: await renderer.layers(clip), problems: await renderer.problems() };
+    });
+  }
+
+  /** The words in the picture at some moments. */
+  readTexts(
+    slug: string,
+    times: number[],
+  ): Promise<{ samples: TextSample[]; problems: ClipProblem[] }> {
+    return this.use("main", async (renderer) => {
+      await renderer.load(this.view(slug));
+      const samples: TextSample[] = [];
+      for (const time of times) {
+        await renderer.seek(time);
+        samples.push({ time, texts: await renderer.texts() });
+      }
+      return { samples, problems: await renderer.problems() };
     });
   }
 
@@ -213,10 +230,15 @@ const withoutMotion = (clip: Clip): Clip => ({
   start: 0,
   dur: 1e4,
   opacity: 1,
+  blend: undefined,
   enter: undefined,
   exit: undefined,
   keyframes: undefined,
   reveal: undefined,
+  parent: undefined,
+  group: undefined,
+  wiggle: undefined,
+  time: undefined,
   in: undefined,
   speed: undefined,
 });
@@ -225,6 +247,12 @@ const withoutMotion = (clip: Clip): Clip => ({
 function thumbnailKey(project: ProjectView, clip: Clip, time: number): string {
   const { type, src, asset, props, text, style, fill, fit, w, h, x, y, scale, filter } = clip;
   const { width, height, background, scenes } = project;
-  const look = [type, src, asset, props, text, style, fill, fit, w, h, x, y, scale, filter];
+  const { blur, brightness, contrast, saturation, hue, adjust, mask, key } = clip;
+  const { glow, grain, split, warp } = clip;
+  const look = [
+    ...[type, src, asset, props, text, style, fill, fit, w, h, x, y, scale, filter],
+    ...[blur, brightness, contrast, saturation, hue, adjust, mask, key],
+    ...[glow, grain, split, warp],
+  ];
   return hash(JSON.stringify([...look, scenes[src ?? ""]?.hash, width, height, background, time]));
 }

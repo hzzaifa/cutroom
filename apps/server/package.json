@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@cutroom/contracts": "workspace:*",
+    "@cutroom/player": "workspace:*",
     "@cutroom/scene": "workspace:*"
   },
   "devDependencies": {

@@ -3,8 +3,11 @@ import path from "node:path";
 
 export const GUIDE_TOPICS = [
   "start",
+  "craft",
   "scenes",
   "clips",
+  "motion",
+  "timing",
   "sound",
   "films",
 ] as const satisfies string[];

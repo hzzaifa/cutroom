@@ -4,7 +4,8 @@ import { addClip, run, uploadFiles } from "../editor/actions.ts";
 import { editor } from "../editor/state.ts";
 import { h, type Child } from "../lib/dom.ts";
 import { toast, toastError } from "../lib/toast.ts";
-import { emptyState, itemImage, panelItem } from "./panelItem.ts";
+import { emptyState } from "./emptyState.ts";
+import { itemImage, panelItem } from "./panelItem.ts";
 
 const ACCEPTED_FILES = "video/*,audio/*,image/*,.woff2,.woff,.ttf,.otf";
 
@@ -26,14 +27,14 @@ export function mediaTab(redraw: () => void): Child[] {
     ),
     pathField(redraw),
     assets.map(assetItem),
-    !assets.length && emptyState("Drop video, sound, images or fonts anywhere in the window."),
+    !assets.length && emptyState("media", "Drop files here"),
   ];
 }
 
 function pathField(redraw: () => void): HTMLElement {
   const field = h("input", {
     class: "path",
-    placeholder: "Or paste a path, also to an .html ad",
+    placeholder: "Paste a file path",
     "aria-label": "Path to a file",
   });
   const submit = async () => {

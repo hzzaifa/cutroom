@@ -1,10 +1,11 @@
+import { momentsOf } from "@cutroom/contracts/moments";
 import type { Asset, Clip, ProjectView } from "@cutroom/contracts/project";
 import type { SceneRuntime } from "@cutroom/contracts/runtime";
 import { ClipNode } from "./clipNode.ts";
 import { createElement } from "./dom.ts";
+import { groupsOf, timeInside } from "./groups.ts";
 import { mediaUrl, type ClipView, type PlayerMode, type ViewContext } from "./views/view.ts";
 
-export { poseTransform } from "./pose.ts";
 export type { ClipView } from "./views/view.ts";
 
 /** Clips that start this soon are loaded ahead of time while editing, in seconds. */
@@ -74,8 +75,16 @@ export class Player implements ViewContext {
     const slack = 0.4 / this.project.fps;
     return this.placed
       .filter(({ clip, hidden }) => {
-        const inRange = time >= clip.start - slack && time < clip.start + clip.dur - slack;
-        return inRange && !hidden && (!this.only || this.only.includes(clip.id));
+        const isAt = ({ start, dur }: Clip, moment: number) =>
+          moment >= start - slack && moment < start + dur - slack;
+        if (hidden || !this.isWanted(clip)) return false;
+        let inside = time;
+        for (const group of groupsOf(this.project, clip).toReversed()) {
+          const isHidden = this.placed.some((other) => other.clip === group && other.hidden);
+          if (isHidden || !isAt(group, inside)) return false;
+          inside = timeInside(group, inside);
+        }
+        return isAt(clip, inside);
       })
       .toSorted((a, b) => b.layer - a.layer)
       .map(({ clip }) => clip);
@@ -93,7 +102,9 @@ export class Player implements ViewContext {
         continue;
       }
       const node = this.prepare(clip);
-      const clipTime = Math.max(0, time - clip.start);
+      const groups = groupsOf(this.project, clip).toReversed();
+      const inside = groups.reduce((moment, group) => timeInside(group, moment), time);
+      const clipTime = Math.max(0, inside - clip.start);
       if (this.mode === "render") {
         drawings.push(
           node.ready.then(() => {
@@ -133,6 +144,19 @@ export class Player implements ViewContext {
     this.nodes.delete(clipId);
   }
 
+  /** With `only`, a group is drawn for what is in it, and everything in it is drawn with it. */
+  private isWanted(clip: Clip): boolean {
+    const { only, project } = this;
+    if (!only) return true;
+    const isListed = (candidate: Clip) =>
+      [candidate, ...groupsOf(project, candidate)].some(({ id }) => only.includes(id));
+    return (
+      isListed(clip) ||
+      (clip.type === "group" &&
+        project.clips.some((other) => isListed(other) && groupsOf(project, other).includes(clip)))
+    );
+  }
+
   private keepOrDrop(clip: Clip, time: number): void {
     const node = this.nodes.get(clip.id);
     node?.hide();
@@ -143,9 +167,15 @@ export class Player implements ViewContext {
   }
 
   private prepare(clip: Clip): ClipNode {
+    const [group] = groupsOf(this.project, clip);
+    const parent = group ? this.prepare(group).wrapper : this.root;
     let node = this.nodes.get(clip.id);
+    if (node?.wrapper.parentElement !== parent) {
+      this.discard(clip.id);
+      node = undefined;
+    }
     if (!node) {
-      node = new ClipNode(this, clip, this.root);
+      node = new ClipNode(this, clip, parent);
       this.nodes.set(clip.id, node);
     }
     const asset = clip.asset ? this.assets.get(clip.asset) : undefined;
@@ -157,9 +187,13 @@ export class Player implements ViewContext {
   /** Changes when the clip has to be loaded again, and not when it only moves. */
   private signature(clip: Clip): string {
     const { width, height, fps, scenes } = this.project;
-    const scene =
-      clip.type === "scene" ? [scenes[clip.src ?? ""]?.hash, width, height, fps] : undefined;
-    return JSON.stringify([clip.type, clip.asset, clip.src, clip.props, scene, this.fontCss]);
+    const { hash, usesMoments } = scenes[clip.src ?? ""] ?? {};
+    const scene = clip.type === "scene" ? [hash, width, height, fps] : undefined;
+    const moments = usesMoments ? momentsOf(this.project, clip) : undefined;
+    return JSON.stringify([
+      ...[clip.type, clip.asset, clip.src, clip.props, clip.adjust],
+      ...[scene, moments, this.fontCss],
+    ]);
   }
 
   private loadFonts(project: ProjectView): void {

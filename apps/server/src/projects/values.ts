@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 
-export type IdPrefix = "c" | "m" | "n" | "r" | "t";
+export type IdPrefix = "c" | "m" | "n" | "r" | "t" | "v";
 
 export const createId = (prefix: IdPrefix): string =>
   `${prefix}_${crypto.randomBytes(3).toString("hex")}`;

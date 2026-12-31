@@ -37,6 +37,8 @@ export function clipAt(event: MouseEvent): Clip | null {
   const x = event.clientX - stage.x;
   const y = event.clientY - stage.y;
   const isHit = (clip: Clip) => {
+    /* They cover the frame, so nothing behind them could be clicked. */
+    if (clip.type === "group" || clip.adjust) return false;
     if (clip.type === "scene") return Boolean(layerAt(clip, event));
     const box = clipBox(clip);
     if (!box) return false;

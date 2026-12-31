@@ -28,9 +28,10 @@ const describeTrack = ({ name, kind, muted, hidden, locked }: Track) => ({
 });
 
 /** Without its folder, and without the code that made it, which can be long. */
-export function describeAsset({ root: _root, code, marks, ...asset }: Asset) {
+export function describeAsset({ root: _root, code, marks, words, ...asset }: Asset) {
   return {
     ...asset,
+    words: words?.length,
     madeWithCode: code ? true : undefined,
     marks: marks?.length
       ? marks.map(({ label, t }) => `${label} ${t.toFixed(2)}s`).join(", ")

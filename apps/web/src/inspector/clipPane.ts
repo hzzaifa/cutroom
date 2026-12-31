@@ -74,7 +74,8 @@ const hasSound = ({ type, asset }: Clip): boolean =>
   type === "audio" || Boolean(findAsset(asset)?.hasAudio);
 
 /** Clips that play a source, which can be trimmed at the start and sped up. */
-const playsSource = ({ type }: Clip): boolean => !["text", "image", "shape"].includes(type);
+const playsSource = ({ type }: Clip): boolean =>
+  !["text", "image", "shape", "group"].includes(type);
 
 function timingSection(editor: ClipEditor): HTMLElement {
   const { clip, set } = editor;

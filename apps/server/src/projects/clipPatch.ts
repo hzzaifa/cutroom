@@ -1,30 +1,31 @@
 import type { ClipPatch } from "@cutroom/contracts/operations";
-import {
-  KEYFRAME_PROPERTIES,
-  type AssetKind,
-  type Clip,
-  type ClipType,
-  type Keyframe,
-  type KeyframeProperty,
-  type Keyframes,
-} from "@cutroom/contracts/project";
+import type { AssetKind, Clip, ClipType } from "@cutroom/contracts/project";
+import { hasValue } from "@cutroom/player/keyframes";
+import { ANIMATED, checkKeyframes, checkMotion, type Range } from "./clipMotion.ts";
 import { findAsset, type OpenProject } from "./openProject.ts";
 import { requireNumber, roundTime, snapToFrame } from "./values.ts";
 
-type FieldRule = "any" | "merge" | [min: number, max: number];
+type FieldRule = "any" | "merge" | Range;
 
 /** Every field a clip can have: free, merged key by key, or a number in a range. */
 const FIELD_RULES: Record<Exclude<keyof Clip, "id" | "type">, FieldRule> = {
+  ...ANIMATED,
   name: "any",
   src: "any",
   asset: "any",
-  x: [-2e4, 2e4],
-  y: [-2e4, 2e4],
   w: [1, 2e4],
   h: [1, 2e4],
-  scale: [0, 100],
-  rotation: [-1e5, 1e5],
-  opacity: [0, 1],
+  anchorX: [-2e4, 2e4],
+  anchorY: [-2e4, 2e4],
+  key: "merge",
+  mask: "merge",
+  wiggle: "merge",
+  parent: "any",
+  group: "any",
+  lowpass: [20, 20_000],
+  highpass: [20, 20_000],
+  loop: "any",
+  adjust: "any",
   fit: "any",
   radius: [0, 1e4],
   blend: "any",
@@ -36,7 +37,6 @@ const FIELD_RULES: Record<Exclude<keyof Clip, "id" | "type">, FieldRule> = {
   reveal: "any",
   enter: "any",
   exit: "any",
-  volume: [0, 4],
   muted: "any",
   fadeIn: [0, 600],
   fadeOut: [0, 600],
@@ -65,6 +65,7 @@ export function patchClip(project: OpenProject, clip: Clip, patch: ClipPatch): v
     if (!IGNORED.has(name) && value !== undefined) patchField(fields, name, value);
   }
   if (clip.keyframes) clip.keyframes = checkKeyframes(clip.keyframes);
+  checkMotion(project.data, clip, patch);
   checkSource(project, clip);
 
   const { fps } = project.data;
@@ -97,23 +98,6 @@ function mergeField(fields: Record<string, unknown>, name: string, value: unknow
   else delete fields[name];
 }
 
-function checkKeyframes(keyframes: Keyframes): Keyframes {
-  const checked: Keyframes = {};
-  for (const [property, frames] of Object.entries(keyframes)) {
-    if (!KEYFRAME_PROPERTIES.includes(property as KeyframeProperty)) {
-      throw new Error(`Keyframes work on ${KEYFRAME_PROPERTIES.join(", ")}, not "${property}".`);
-    }
-    checked[property as KeyframeProperty] = frames
-      .map(({ t, v, ease }): Keyframe => ({
-        t: roundTime(requireNumber(t, "keyframe t", 0)),
-        v: requireNumber(v, "keyframe v"),
-        ...(ease ? { ease } : {}),
-      }))
-      .toSorted((a, b) => a.t - b.t);
-  }
-  return checked;
-}
-
 function checkSource(project: OpenProject, clip: Clip): void {
   if (clip.type === "scene" && !project.scenes[clip.src ?? ""]) {
     const names = Object.keys(project.scenes).join(", ") || "none";
@@ -128,7 +112,7 @@ function checkSource(project: OpenProject, clip: Clip): void {
     throw new Error(`"${asset.name}" is ${asset.kind}, it can't be used as a ${clip.type} clip.`);
   }
   clip.asset = asset.id;
-  if (!asset.dur || clip.type === "image") return;
+  if (!asset.dur || clip.type === "image" || hasValue(clip, "time")) return;
   /* A clip can't play past the end of its file. */
   clip.in = Math.min(clip.in || 0, Math.max(0, asset.dur - 1 / project.data.fps));
   clip.dur = Math.min(clip.dur, (asset.dur - clip.in) / (clip.speed || 1));

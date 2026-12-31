@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Asset, Clip } from "@cutroom/contracts/project";
+import { hasValue, valueAt } from "@cutroom/player/keyframes";
 import { ffmpeg, runTool } from "./ffmpeg.ts";
 
 interface ProjectFolder {
@@ -93,6 +94,9 @@ export const getVideoStill = (
 export interface VideoPlates {
   dir: string;
   count: number;
+  /** The second of the file that the first one shows, and how many there are for each second. */
+  from: number;
+  rate: number;
 }
 
 /** Writes every frame an export needs from a video clip, numbered from 0. */
@@ -104,19 +108,41 @@ export async function extractPlates(
   dir: string,
 ): Promise<VideoPlates> {
   fs.mkdirSync(dir, { recursive: true });
-  const speed = clip.speed || 1;
+  const isRemapped = hasValue(clip, "time");
+  const speed = isRemapped ? 1 : clip.speed || 1;
+  const { from, to } = isRemapped
+    ? remappedRange(clip, fps)
+    : { from: clip.in || 0, to: (clip.in || 0) + clip.dur * speed };
+  /* Slow motion needs every frame that the file has. */
+  const rate = isRemapped ? Math.max(fps, Math.min(MAX_RATE, asset.fps ?? 0)) : fps;
   await ffmpeg(
-    ...["-ss", String(clip.in || 0), "-t", String(clip.dur * speed + 0.2)],
+    ...["-ss", String(from), "-t", String(to - from + 0.2)],
     ...["-i", mediaFile(project, asset)],
     "-an",
-    ...["-vf", `setpts=(PTS-STARTPTS)/${speed},fps=${fps}`],
+    ...["-vf", `setpts=(PTS-STARTPTS)/${speed},fps=${rate}`],
     ...["-start_number", "0", "-q:v", "2"],
     path.join(dir, "%05d.jpg"),
   );
   const count = fs.readdirSync(dir).length;
   if (!count) throw new Error(`no frames in ${asset.name}`);
-  return { dir, count };
+  return { dir, count, from, rate };
 }
+
+const MAX_RATE = 120;
+
+/** The part of the file that a clip with `time` keyframes shows. */
+function remappedRange(clip: Clip, fps: number): { from: number; to: number } {
+  let [from, to] = [Infinity, 0];
+  for (let frame = 0; frame <= clip.dur * fps; frame++) {
+    const time = valueAt(clip, "time", frame / fps);
+    [from, to] = [Math.min(from, time), Math.max(to, time)];
+  }
+  return { from, to };
+}
+
+/** At the second of the file, or else at the frame of the clip. */
+export const plateAt = ({ from, rate }: VideoPlates, time: number): number =>
+  Math.max(0, Math.round((time - from) * rate));
 
 export const plateFile = ({ dir, count }: VideoPlates, frame: number): string =>
   path.join(dir, `${String(Math.min(frame, count - 1)).padStart(5, "0")}.jpg`);

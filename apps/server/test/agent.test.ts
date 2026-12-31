@@ -36,7 +36,7 @@ test("tools are listed with their arguments", async () => {
   const { tools } = await cutroom.send<{ tools: { inputSchema: { type: string } }[] }>(
     "tools/list",
   );
-  expect(tools).toHaveLength(27);
+  expect(tools).toHaveLength(35);
   for (const { inputSchema } of tools) expect(inputSchema.type).toBe("object");
 });
 

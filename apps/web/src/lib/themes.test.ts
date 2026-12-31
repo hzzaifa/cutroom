@@ -22,7 +22,8 @@ test("the picker offers exactly the themes that exist", () => {
 test("no theme forgets a colour", () => {
   const all = new Set([...themes.values()].flatMap((tokens) => [...tokens]));
   /* A theme may leave these to the hues that all themes share. */
-  for (const hue of ["scene", "text", "image", "video", "film", "audio", "shape"]) all.delete(hue);
+  const hues = ["scene", "text", "image", "video", "film", "audio", "shape", "group"];
+  for (const hue of hues) all.delete(hue);
   for (const [name, tokens] of themes) {
     expect(
       [...all].filter((token) => !tokens.has(token)),

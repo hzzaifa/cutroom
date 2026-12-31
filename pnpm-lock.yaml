@@ -74,6 +74,9 @@ importers:
       '@cutroom/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@cutroom/player':
+        specifier: workspace:*
+        version: link:../../packages/player
       '@cutroom/scene':
         specifier: workspace:*
         version: link:../../packages/scene

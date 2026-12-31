@@ -67,7 +67,7 @@ export const projectTools = [
       markers: optional(
         listOf(
           object({ t: number("Seconds"), label: optional(text("Name")) }),
-          "Marks on the ruler, e.g. beats",
+          "Named moments: beats, drops, cuts. A scene reads them with scene.cue(name).",
         ),
       ),
     },

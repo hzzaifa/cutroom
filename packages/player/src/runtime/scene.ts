@@ -3,8 +3,8 @@
  * editor or the exporter says so. That makes any CSS animation, canvas or animation loop
  * scrubbable, and gives the same frame in the preview and in the export.
  */
-import type { PropValue } from "@cutroom/contracts/project";
-import { easings, type Easing } from "../easing.ts";
+import type { BezierEasing, PropValue, SpokenWord } from "@cutroom/contracts/project";
+import { bezier, easings, type Easing } from "../easing.ts";
 import { clamp } from "../math.ts";
 import { createRandom, randomAt } from "../random.ts";
 import { installClock } from "./clock.ts";
@@ -64,10 +64,15 @@ window.addEventListener("unhandledrejection", (event) => report(messageOf(event.
 Math.random = createRandom(1);
 const clock = installClock((error) => report(`requestAnimationFrame: ${messageOf(error)}`));
 
-const sceneEasings: Record<string, Easing> = {
-  ...easings,
-  expo: (x) => (x >= 1 ? 1 : 1 - 2 ** (-10 * x)),
-};
+const plainWord = (word: string): string => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+function findPhrase(words: SpokenWord[], phrase: string, nth: number): number | undefined {
+  const wanted = phrase.split(/\s+/).map(plainWord).filter(Boolean);
+  const matches = words.filter((_, index) =>
+    wanted.every((word, offset) => plainWord(words[index + offset]?.word ?? "") === word),
+  );
+  return wanted.length ? matches[nth - 1]?.t : undefined;
+}
 
 /** What a scene's own scripts use. Documented for agents in the "scenes" guide. */
 const scene = {
@@ -108,13 +113,32 @@ const scene = {
     });
     return context;
   },
+  /** When a timeline marker comes, in seconds of the scene. */
+  cue(name: string, fallback?: number): number {
+    const time = config.moments.cues[name] ?? fallback;
+    if (time !== undefined) return time;
+    const names = Object.keys(config.moments.cues).join(", ") || "none";
+    throw new Error(`no marker called "${name}" on the timeline. There are: ${names}`);
+  },
+  /** What is said while the scene plays: { t, end, word }, in seconds of the scene. */
+  words: config.moments.words,
+  /** When a word or a few words in a row are said. `nth` picks a later time. */
+  said(phrase: string, nth = 1): number {
+    const time = findPhrase(config.moments.words, phrase, nth);
+    if (time !== undefined) return time;
+    throw new Error(`"${phrase}" isn't said while this scene plays`);
+  },
   random: randomAt,
   clamp,
-  ease: sceneEasings,
+  ease: easings,
+  bezier: (...points: BezierEasing): Easing => bezier(points),
   lerp: (from: number, to: number, x: number): number => from + (to - from) * x,
   /** 0 to 1 between two times, eased. */
   prog(from: number, to: number, ease: string | Easing = "out"): number {
-    const apply = typeof ease === "function" ? ease : (sceneEasings[ease] ?? easings.out);
+    const apply =
+      typeof ease === "function"
+        ? ease
+        : ((easings as Record<string, Easing>)[ease] ?? easings.out);
     return apply(clamp((scene.t - from) / Math.max(1e-6, to - from)));
   },
 };

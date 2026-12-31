@@ -13,6 +13,9 @@ Everything runs on your computer. Works with any agent that speaks [MCP](https:/
 ## What it does
 
 - **Shots are web pages.** A scene is one HTML file. CSS animations, canvas, SVG and WebGL all work.
+- **The agent has a whole compositor.** Keyframes on everything, groups inside groups, masks, green screen, blend modes, adjustment layers, 3D tilt, cameras, glow, grain, speed ramps and freezes, on footage as well as drawn shots.
+- **It hears.** On a Mac it finds every spoken word and every beat, so cuts, captions and animations land on them.
+- **It can't wreck your film.** Lock the tracks you like and no agent can touch them. A version is kept before an agent begins, and it can check the whole film for mistakes.
 - **You and the agent see the same thing.** Its changes appear in your timeline as it makes them, and yours are there when it looks. Undo works for both.
 - **Hands on.** Trim, split and drag clips. Go inside a scene, click a word and retype it, or drag an animation to change when it happens. Only those characters of the file change.
 - **Notes.** Press N to pin what you want changed to a moment. The agent works through your notes and answers each one.

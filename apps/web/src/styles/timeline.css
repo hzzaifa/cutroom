@@ -177,6 +177,15 @@
   height: 22px;
 }
 
+.track-header .when-near {
+  opacity: 0;
+}
+
+.track-row:hover .when-near,
+.track-header .when-near:focus-visible {
+  opacity: 1;
+}
+
 .track-header .icon svg {
   width: 14px;
   height: 14px;

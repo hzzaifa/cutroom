@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { ClipProblem } from "@cutroom/contracts/events";
 import type { ProjectView } from "@cutroom/contracts/project";
-import type { DrawnLayer, FilmInfo, RendererPage } from "@cutroom/contracts/runtime";
+import type { DrawnLayer, FilmInfo, RendererPage, TextOnScreen } from "@cutroom/contracts/runtime";
 import { BrowserPage, type Browser, type ScreenshotOptions } from "../browser/browser.ts";
 
 const READY_INTERVAL = 30;
@@ -38,6 +38,10 @@ export class RemoteRenderer {
 
   layers(clip: string): Promise<DrawnLayer[]> {
     return this.call("layers", clip);
+  }
+
+  texts(): Promise<TextOnScreen[]> {
+    return this.call("texts");
   }
 
   filmInfo(clip: string): Promise<FilmInfo> {

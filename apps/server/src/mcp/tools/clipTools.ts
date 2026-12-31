@@ -8,7 +8,7 @@ export const clipTools = [
   defineTool({
     name: "add_clips",
     description:
-      "Put clips on the timeline: scenes, text, images, video, audio, shapes, films. Without start a clip follows the last one on its track.",
+      "Put clips on the timeline: video, images, audio, text, shapes, scenes, groups, films. Without start a clip follows the last one on its track.",
     fields: {
       project: projectField,
       clips: listOf(
@@ -27,7 +27,7 @@ export const clipTools = [
   defineTool({
     name: "update_clips",
     description:
-      "Change clips: timing, position, props, style, keyframes, entrances, volume. Objects are merged, null removes a field.",
+      "Change clips: timing, speed, position, keyframes, colour, effects, masks, keys, groups, volume, props, style. Objects are merged, null removes a field.",
     fields: {
       project: projectField,
       updates: listOf(
@@ -112,7 +112,8 @@ export const clipTools = [
 
   defineTool({
     name: "update_track",
-    description: "Rename, mute, hide, lock or reorder a track, or add one when it doesn't exist.",
+    description:
+      "Rename, mute, hide or reorder a track, or add one when it doesn't exist. You can lock a track, but only the person can unlock one or change what is on it.",
     fields: {
       project: projectField,
       track: text("Track name"),

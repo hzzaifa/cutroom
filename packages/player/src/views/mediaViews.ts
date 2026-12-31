@@ -1,5 +1,6 @@
 import type { Clip } from "@cutroom/contracts/project";
 import { createElement } from "../dom.ts";
+import { hasValue } from "../keyframes.ts";
 import { clamp } from "../math.ts";
 import { fitBox } from "./fitBox.ts";
 import { mediaUrl, requireAsset, type CreateView } from "./view.ts";
@@ -41,10 +42,14 @@ export const createPlateView: CreateView = (context, clip, parent, maybeAsset) =
   return {
     element,
     ready: Promise.resolve(),
-    draw(current, { clipTime }) {
+    draw(current, { clipTime, sourceTime }) {
       fitBox(element, current, context.project, asset);
       setFit(image, current);
-      const query = new URLSearchParams({ f: String(Math.round(clipTime * context.project.fps)) });
+      const query = new URLSearchParams(
+        hasValue(current, "time")
+          ? { t: sourceTime.toFixed(4) }
+          : { f: String(Math.round(clipTime * context.project.fps)) },
+      );
       if (context.snapshot) query.set("snap", context.snapshot);
       const url = `/plate/${context.project.slug}/${clip.id}?${query}`;
       if (url === lastUrl) return;
@@ -79,9 +84,9 @@ export const createVideoView: CreateView = (context, clip, parent, maybeAsset) =
       setFit(video, current);
       video.playbackRate = clamp(current.speed || 1, 0.1, 10);
       const drift = Math.abs(video.currentTime - sourceTime);
-      if (!context.playing) {
+      if (!context.playing || hasValue(current, "time")) {
         video.pause();
-        if (drift > 0.01) video.currentTime = sourceTime;
+        if (drift > 0.01 && !(context.playing && video.seeking)) video.currentTime = sourceTime;
       } else if (video.paused) {
         video.currentTime = sourceTime;
         video.play().catch(() => {});
@@ -96,8 +101,16 @@ export const createShapeView: CreateView = (context, _clip, parent) => {
     element,
     ready: Promise.resolve(),
     draw(current) {
-      fitBox(element, current, context.project, DEFAULT_SHAPE);
-      element.style.background = current.fill || "#ffffff";
+      const { width: w, height: h } = context.project;
+      fitBox(element, current, context.project, current.adjust ? { w, h } : DEFAULT_SHAPE);
+      element.style.background = current.fill || (current.adjust ? "none" : "#ffffff");
     },
   };
 };
+
+/** The clips in a group are drawn next to this, in the same wrapper. */
+export const createGroupView: CreateView = (_context, _clip, parent) => ({
+  element: createElement("div", "position:absolute;inset:0", parent),
+  ready: Promise.resolve(),
+  draw() {},
+});

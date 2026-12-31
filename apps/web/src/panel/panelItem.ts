@@ -34,5 +34,3 @@ export const panelItem = ({ picture, name, details, clip, add }: PanelItemOption
   );
 
 export const itemImage = (src: string): HTMLElement => h("img", { src, alt: "", draggable: false });
-
-export const emptyState = (text: string): HTMLElement => h("div", { class: "empty" }, text);

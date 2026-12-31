@@ -103,10 +103,25 @@
 }
 
 .empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 56px 0;
   color: var(--dim);
-  padding: 8px 6px 12px;
-  line-height: 1.5;
-  user-select: text;
+}
+
+.empty svg {
+  display: block;
+  width: 80px;
+  fill: var(--raise);
+  stroke: var(--faint);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.empty .back {
+  opacity: 0.45;
 }
 
 .path {

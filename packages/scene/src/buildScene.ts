@@ -29,7 +29,7 @@ export function buildScene(options: BuildSceneOptions): string {
   const body = fillProps(numberLayers(source), values);
   const head = [
     '<meta charset="utf-8">',
-    `<style>${fonts.map(fontFace).join("")}${cssVariables(values)}${BASE_CSS}</style>`,
+    `<style>${fonts.map(fontFace).join("")}${cssVariables(values)}${cueVariables(config.moments.cues)}${BASE_CSS}</style>`,
     `<script>window.__cutroomConfig=${toInlineJson({ ...config, props: values })}</script>`,
     `<script src="${runtimeUrl}"></script>`,
   ].join("");
@@ -78,6 +78,21 @@ function cssVariables(values: Record<string, PropValue>): string {
   const safe = Object.entries(values).filter(([, value]) => !/[;{}<]/.test(String(value)));
   return `:root{${safe.map(([name, value]) => `--${name}:${value}`).join(";")}}`;
 }
+
+/** `animation-delay: var(--cue-first-drop)` starts at the marker "First drop". */
+function cueVariables(cues: Record<string, number>): string {
+  const rules = Object.entries(cues).map(([name, time]) => {
+    const slug = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    return slug && `--cue-${slug}:${time}s`;
+  });
+  return `:root{${rules.filter(Boolean).join(";")}}`;
+}
+
+/** Whether a scene has to be built again when a marker or the voice moves. */
+export const usesMoments = (source: string): boolean => /--cue-|\b(cue|said|words)\b/.test(source);
 
 const toInlineJson = (value: unknown): string => JSON.stringify(value).replace(/</g, "\\u003c");
 

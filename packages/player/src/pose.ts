@@ -2,13 +2,10 @@ import type { Clip, Transition } from "@cutroom/contracts/project";
 import { easings } from "./easing.ts";
 import { valueAt } from "./keyframes.ts";
 import { clamp } from "./math.ts";
+import { placementAt, type Placement } from "./transform.ts";
 
 /** Where and how a clip is drawn at one moment. */
-export interface Pose {
-  x: number;
-  y: number;
-  scale: number;
-  rotation: number;
+export interface Pose extends Placement {
   opacity: number;
   blur: number;
   clipPath: string;
@@ -24,10 +21,7 @@ const DEFAULT_TRANSITION_SECONDS = 0.5;
 /** Position and keyframes, with the clip's entrance and exit on top. */
 export function computePose(clip: Clip, time: number, frame: FrameSize): Pose {
   const pose: Pose = {
-    x: valueAt(clip, "x", time),
-    y: valueAt(clip, "y", time),
-    scale: valueAt(clip, "scale", time),
-    rotation: valueAt(clip, "rotation", time),
+    ...placementAt(clip, time),
     opacity: valueAt(clip, "opacity", time),
     blur: 0,
     clipPath: "",
@@ -88,11 +82,3 @@ function applyTransition(
       break;
   }
 }
-
-export const poseTransform = ({
-  x,
-  y,
-  scale,
-  rotation,
-}: Pick<Pose, "x" | "y" | "scale" | "rotation">): string =>
-  `translate(${x}px,${y}px) scale(${scale}) rotate(${rotation}deg)`;

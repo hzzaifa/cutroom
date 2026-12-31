@@ -7,6 +7,7 @@
     "./api": "./src/api.ts",
     "./audible": "./src/audible.ts",
     "./events": "./src/events.ts",
+    "./moments": "./src/moments.ts",
     "./operations": "./src/operations.ts",
     "./project": "./src/project.ts",
     "./runtime": "./src/runtime.ts"

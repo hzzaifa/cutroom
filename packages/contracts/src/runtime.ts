@@ -1,5 +1,6 @@
 /** What the pages inside the player expose: scenes, film pages and the exporter's page. */
 import type { ClipProblem } from "./events.ts";
+import type { Moments } from "./moments.ts";
 import type { FilmMark, ProjectView, PropValue } from "./project.ts";
 
 /** Written into every scene before its own code runs. */
@@ -9,6 +10,7 @@ export interface SceneConfig {
   fps: number;
   dur: number;
   props: Record<string, PropValue>;
+  moments: Moments;
 }
 
 export interface LayerAnimation {
@@ -49,6 +51,16 @@ export interface FilmInfo {
   marks: FilmMark[];
 }
 
+/** Words in the picture. */
+export interface TextOnScreen {
+  clip: string;
+  text: string;
+  /** Height of the letters' font in the project's pixels. */
+  size: number;
+  /** x, y, width, height in the project's pixels. */
+  box: readonly [number, number, number, number];
+}
+
 /** The exporter drives its page through this, from outside the browser. */
 export interface RendererPage {
   /** `only` limits the picture to some clips; `snapshot` names the frozen project of an export. */
@@ -57,6 +69,7 @@ export interface RendererPage {
   seek(t: number): Promise<void>;
   problems(): ClipProblem[];
   layers(clip: string): DrawnLayer[];
+  texts(): TextOnScreen[];
   filmInfo(clip: string): FilmInfo;
   synthesize(slug: string, code: string, dur: number): Promise<{ wav: string; peak: number }>;
 }

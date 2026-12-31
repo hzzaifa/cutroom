@@ -1,5 +1,6 @@
 import { findAudibleClips } from "@cutroom/contracts/audible";
 import type { Clip, ProjectView } from "@cutroom/contracts/project";
+import { valueAt } from "./keyframes.ts";
 import { clamp } from "./math.ts";
 
 const SAMPLE_RATE = 48_000;
@@ -98,10 +99,25 @@ function playClip(
   const source = new AudioBufferSourceNode(context, { buffer, playbackRate: speed });
   const gain = new GainNode(context);
   scheduleVolume(gain.gain, clip, from, toClock);
-  source.connect(gain).connect(context.destination);
+  [...toneFilters(context, clip), gain, context.destination].reduce<AudioNode>(
+    (node, next) => node.connect(next),
+    source,
+  );
   source.start(toClock(from), (clip.in || 0) + (from - clip.start) * speed, (end - from) * speed);
   return source;
 }
+
+function toneFilters(context: AudioContext, { lowpass, highpass }: Clip): AudioNode[] {
+  const filter = (type: BiquadFilterType, frequency: number) =>
+    new BiquadFilterNode(context, { type, frequency });
+  return [
+    ...(lowpass ? [filter("lowpass", lowpass)] : []),
+    ...(highpass ? [filter("highpass", highpass)] : []),
+  ];
+}
+
+/** Steps in a second of a volume that has keyframes. */
+const VOLUME_STEPS = 50;
 
 function scheduleVolume(
   gain: AudioParam,
@@ -109,21 +125,20 @@ function scheduleVolume(
   from: number,
   toClock: (time: number) => number,
 ): void {
-  const { start, volume = 1, fadeIn = 0, fadeOut = 0 } = clip;
+  const { start, fadeIn = 0, fadeOut = 0 } = clip;
   const end = start + clip.dur;
   const volumeAt = (time: number) => {
     const rising = fadeIn ? clamp((time - start) / fadeIn) : 1;
     const falling = fadeOut ? clamp((end - time) / fadeOut) : 1;
-    return volume * Math.min(rising, falling);
+    return Math.max(0, valueAt(clip, "volume", time - start)) * Math.min(rising, falling);
   };
+  const corners = [start + fadeIn, end - fadeOut, end];
+  if (clip.keyframes?.volume) {
+    for (let time = from; time < end; time += 1 / VOLUME_STEPS) corners.push(time);
+  }
 
   gain.setValueAtTime(volumeAt(from), toClock(from));
-  if (fadeIn && from < start + fadeIn) {
-    gain.linearRampToValueAtTime(volume, toClock(start + fadeIn));
-  }
-  if (fadeOut) {
-    const fadeStart = Math.max(from, end - fadeOut);
-    gain.setValueAtTime(volumeAt(fadeStart), toClock(fadeStart));
-    gain.linearRampToValueAtTime(0, toClock(end));
+  for (const time of corners.filter((corner) => corner > from).toSorted((a, b) => a - b)) {
+    gain.linearRampToValueAtTime(volumeAt(time), toClock(time));
   }
 }

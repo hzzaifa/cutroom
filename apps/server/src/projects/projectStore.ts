@@ -19,11 +19,15 @@ import {
   watchProject,
   writeNewProject,
 } from "./projectFiles.ts";
+import { checkLocks } from "./locks.ts";
+import { loadVersion, saveVersion, type Version } from "./versions.ts";
 import { createId, isSlug, requireFps, requireSize, slugify } from "./values.ts";
 
 const MAX_UNDO = 200;
 /** Changes that share a key within this time become one undo step, in milliseconds. */
 const MERGE_WINDOW = 2000;
+/** An agent that comes back after this long gets a new version to go back to, in milliseconds. */
+const AGENT_BREAK = 600_000;
 
 /** An event for one project, or for every open editor. */
 export type EventTarget = string | "*";
@@ -58,6 +62,8 @@ function pushUndo(project: OpenProject, state: string): void {
 export class ProjectStore {
   private readonly home: string;
   private readonly open = new Map<string, OpenProject>();
+  /** When an agent last changed each project, in milliseconds since 1970. */
+  private readonly agentChanges = new Map<string, number>();
   private readonly listeners = new Set<EventListener>();
   /** By project. */
   private readonly stopWatching = new Map<string, () => void>();
@@ -151,10 +157,12 @@ export class ProjectStore {
   ): OperationResults<Operations> {
     const project = this.get(slug);
     const before = serialize(project);
+    if (by === "agent") this.keepBeforeAgent(project);
     const touched = new Set<string>();
     let results: unknown[];
     try {
       results = operations.map((operation) => applyOperation({ project, touched }, operation));
+      if (by === "agent") checkLocks(JSON.parse(before) as State, project);
     } catch (error) {
       restore(project, before);
       throw error;
@@ -176,11 +184,43 @@ export class ProjectStore {
     const project = this.get(slug);
     const state = project[direction].pop();
     if (state === undefined) return false;
-    project[direction === "undo" ? "redo" : "undo"].push(serialize(project));
+    const before = serialize(project);
     restore(project, state);
+    try {
+      if (by === "agent") checkLocks(JSON.parse(before) as State, project);
+    } catch (error) {
+      restore(project, before);
+      project[direction].push(state);
+      throw error;
+    }
+    project[direction === "undo" ? "redo" : "undo"].push(before);
     project.lastChange = { key: null, at: 0 };
     this.finish(project, by, [], direction === "undo" ? "Undo" : "Redo");
     return true;
+  }
+
+  saveVersion(slug: string, name: string): Version {
+    return saveVersion(this.get(slug), name);
+  }
+
+  /** Goes back to a saved version, as a change that can be undone. */
+  restoreVersion(slug: string, wanted: string, by: Author): Version {
+    const project = this.get(slug);
+    const { data, scenes, ...version } = loadVersion(project, wanted);
+    const before = serialize(project);
+    /* What the person asked for since then is not part of the film. */
+    const { notes } = project.data;
+    restore(project, JSON.stringify({ data: { ...data, notes }, scenes }));
+    try {
+      if (by === "agent") checkLocks(JSON.parse(before) as State, project);
+    } catch (error) {
+      restore(project, before);
+      throw error;
+    }
+    pushUndo(project, before);
+    project.lastChange = { key: null, at: 0 };
+    this.finish(project, by, [], `Version ${version.name}`);
+    return version;
   }
 
   subscribe(listener: EventListener): () => void {
@@ -194,6 +234,12 @@ export class ProjectStore {
 
   close(): void {
     for (const slug of [...this.open.keys()]) this.forget(slug);
+  }
+
+  private keepBeforeAgent(project: OpenProject): void {
+    const isBack = Date.now() - (this.agentChanges.get(project.slug) ?? 0) > AGENT_BREAK;
+    this.agentChanges.set(project.slug, Date.now());
+    if (isBack && project.data.clips.length) saveVersion(project, "Before the agent", true);
   }
 
   private forget(slug: string): void {

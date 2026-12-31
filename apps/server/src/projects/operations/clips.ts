@@ -11,7 +11,7 @@ import { patchClip } from "../clipPatch.ts";
 import { findTrack, placeClip, trackKindOf } from "../clipPlacement.ts";
 import { clipEnd, findAsset, requireClip, type OpenProject } from "../openProject.ts";
 import { createId, roundTime, SAME_TIME, snapToFrame } from "../values.ts";
-import type { Handlers } from "./handler.ts";
+import type { EditContext, Handlers } from "./handler.ts";
 
 const DEFAULT_SECONDS = 3;
 
@@ -35,7 +35,8 @@ export const clipHandlers: Handlers<ClipOperations> = {
     return clip;
   },
 
-  updateClip({ project, touched }, { id, patch, ripple }) {
+  updateClip(context, { id, patch, ripple }) {
+    const { project, touched } = context;
     const { data } = project;
     const clip = requireClip(project, id);
     const before = { start: clip.start, dur: clip.dur, track: clip.track, end: clipEnd(clip) };
@@ -52,19 +53,25 @@ export const clipHandlers: Handlers<ClipOperations> = {
     const moved =
       clip.start !== before.start || clip.dur !== before.dur || clip.track !== before.track;
     if (moved) placeClip(data, clip);
+    moveContents(context, clip, clip.start - before.start, []);
     touched.add(clip.id);
     return clip;
   },
 
   /** Moves all clips first and settles them after, so that they don't get in each other's way. */
-  moveClips({ project, touched }, { moves }) {
+  moveClips(context, { moves }) {
+    const { project, touched } = context;
+    const starts = new Map(project.data.clips.map((clip) => [clip.id, clip.start]));
     const clips = moves.map(({ id, start, track }) => {
       const clip = requireClip(project, id);
       patchClip(project, clip, track ? { start, track } : { start });
       touched.add(clip.id);
       return clip;
     });
-    for (const clip of clips) placeClip(project.data, clip);
+    for (const clip of clips) {
+      placeClip(project.data, clip);
+      moveContents(context, clip, clip.start - (starts.get(clip.id) ?? 0), clips);
+    }
     return clips;
   },
 
@@ -72,6 +79,10 @@ export const clipHandlers: Handlers<ClipOperations> = {
     const { data } = project;
     const deleted = ids.map((id) => requireClip(project, id));
     data.clips = data.clips.filter((clip) => !deleted.includes(clip));
+    for (const clip of data.clips) {
+      if (ids.includes(clip.parent ?? "")) delete clip.parent;
+      if (ids.includes(clip.group ?? "")) delete clip.group;
+    }
     if (ripple) {
       for (const gap of deleted.toSorted((a, b) => b.start - a.start)) {
         for (const clip of data.clips) {
@@ -85,6 +96,8 @@ export const clipHandlers: Handlers<ClipOperations> = {
 
   splitClip({ project, touched }, { id, t }) {
     const first = requireClip(project, id);
+    if (first.loop) throw new Error(`"${first.name}" repeats its keyframes, so it can't be cut.`);
+    if (first.type === "group") throw new Error("Groups can't be cut. Cut the clips in it.");
     const at = snapToFrame(t, project.data.fps);
     if (at <= first.start + SAME_TIME || at >= clipEnd(first) - SAME_TIME) {
       const range = `${first.start}s to ${roundTime(clipEnd(first))}s`;
@@ -122,6 +135,19 @@ export const clipHandlers: Handlers<ClipOperations> = {
     return copy;
   },
 };
+
+/** What is in a group goes where the group goes. */
+function moveContents(context: EditContext, group: Clip, by: number, handled: Clip[]): void {
+  if (group.type !== "group" || !by) return;
+  const { data } = context.project;
+  for (const clip of data.clips) {
+    if (clip.group !== group.id || handled.includes(clip)) continue;
+    clip.start = Math.max(0, snapToFrame(clip.start + by, data.fps));
+    placeClip(data, clip);
+    context.touched.add(clip.id);
+    moveContents(context, clip, by, handled);
+  }
+}
 
 function createClip(project: OpenProject, input: ClipInput): Clip {
   const asset = input.asset ? findAsset(project.data, input.asset) : undefined;

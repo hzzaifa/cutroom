@@ -1,5 +1,6 @@
 import type { Asset, Clip, ProjectData, ProjectView } from "@cutroom/contracts/project";
 import type { PropDefinitions } from "@cutroom/contracts/project";
+import { usesMoments } from "@cutroom/scene/buildScene";
 import { readProps } from "@cutroom/scene/props";
 import { hash, roundTime } from "./values.ts";
 
@@ -48,7 +49,11 @@ export function viewProject({
 }: Pick<OpenProject, "slug" | "data" | "scenes"> & Partial<OpenProject>): ProjectView {
   const summaries: ProjectView["scenes"] = {};
   for (const [name, source] of Object.entries(scenes)) {
-    summaries[name] = { hash: hash(source), ...readPropsSafely(source) };
+    summaries[name] = {
+      hash: hash(source),
+      usesMoments: usesMoments(source) || undefined,
+      ...readPropsSafely(source),
+    };
   }
   return {
     slug,
