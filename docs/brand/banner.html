@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- The banner of the README. `node docs/brand/drawBrand.ts` takes a picture of it. -->
+<meta charset="utf-8" />
+<style>
+  body {
+    margin: 0;
+    width: 1600px;
+    height: 720px;
+    overflow: hidden;
+    position: relative;
+    background: url("light.jpg") center / 100% 100%;
+    color: #f1f2f5;
+    font:
+      450 19px/1 "Helvetica Neue",
+      Inter,
+      Arial,
+      sans-serif;
+    letter-spacing: 0.04em;
+  }
+  body::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("grain.png") 0 0 / 200px;
+    mix-blend-mode: overlay;
+    opacity: 0.9;
+  }
+  svg {
+    position: absolute;
+    left: 742px;
+    top: 250px;
+    width: 116px;
+    fill: currentColor;
+  }
+  span {
+    position: absolute;
+    top: 448px;
+  }
+</style>
+<svg viewBox="0 0 72 72">
+  <path d="M18 0H72L42 34H0V18Z" />
+  <path d="M0 38H42L72 72H18L0 54Z" />
+</svg>
+<span style="right: 878px">CUTROOM</span>
+<span style="left: 878px">AGENTS WRITE, YOU CUT</span>

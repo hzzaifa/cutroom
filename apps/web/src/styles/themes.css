@@ -1,0 +1,123 @@
+/*
+ * Every colour of the app. A theme is one list; lib/theme.ts puts its name on the page. Colours are
+ * written as oklch(lightness chroma hue), so that a theme is a few hues at well-chosen steps.
+ */
+
+/* Clips differ only in hue. How light and how strong they are belongs to the theme, and a theme may
+   pick its own hues. */
+:root {
+  --scene: 238;
+  --text: 78;
+  --image: 145;
+  --video: 205;
+  --film: 35;
+  --audio: 178;
+  --shape: 265;
+}
+
+/* Sea fog: the light side of the brand picture. */
+:root,
+[data-theme="mist"] {
+  color-scheme: light;
+  --panel: oklch(0.994 0.002 232);
+  --stage: oklch(0.948 0.009 232);
+  --line: oklch(0.95 0.006 232);
+  --raise: oklch(0.963 0.008 232);
+  --control: oklch(0.922 0.014 232);
+  --well: oklch(0.968 0.007 232);
+  --float: oklch(0.998 0.001 232);
+  --float-line: oklch(0.93 0.008 232);
+  --float-shadow: oklch(0.3 0.04 232 / 0.16);
+  --ink: oklch(0.27 0.032 232);
+  --dim: oklch(0.52 0.03 232);
+  --faint: oklch(0.74 0.022 232);
+  --accent: oklch(0.49 0.1 236);
+  --accent-soft: oklch(0.93 0.032 236);
+  --error: oklch(0.955 0.022 30);
+  --error-line: oklch(0.87 0.06 30);
+  --clip-fill: 0.9 0.042;
+  --clip-label: 0.4 0.07;
+  --clip-line: 0.86 0.045;
+  --clip-dot: 0.66 0.1;
+}
+
+/* Warm white and fern green. */
+[data-theme="linen"] {
+  --scene: 150;
+  --text: 55;
+  --image: 115;
+  --video: 195;
+  --film: 28;
+  --audio: 88;
+  color-scheme: light;
+  --panel: oklch(0.994 0.002 82);
+  --stage: oklch(0.948 0.009 82);
+  --line: oklch(0.95 0.006 82);
+  --raise: oklch(0.963 0.008 82);
+  --control: oklch(0.922 0.014 82);
+  --well: oklch(0.968 0.007 82);
+  --float: oklch(0.998 0.001 82);
+  --float-line: oklch(0.93 0.008 82);
+  --float-shadow: oklch(0.3 0.04 82 / 0.16);
+  --ink: oklch(0.27 0.032 82);
+  --dim: oklch(0.52 0.03 82);
+  --faint: oklch(0.74 0.022 82);
+  --accent: oklch(0.44 0.075 162);
+  --accent-soft: oklch(0.93 0.024 162);
+  --error: oklch(0.955 0.022 30);
+  --error-line: oklch(0.87 0.06 30);
+  --clip-fill: 0.9 0.042;
+  --clip-label: 0.4 0.07;
+  --clip-line: 0.86 0.045;
+  --clip-dot: 0.66 0.1;
+}
+
+/* Plain dark grey, with the light of the brand picture as its accent. */
+[data-theme="graphite"] {
+  color-scheme: dark;
+  --panel: oklch(0.25 0 0);
+  --stage: oklch(0.205 0 0);
+  --line: oklch(0.285 0 0);
+  --raise: oklch(0.295 0 0);
+  --control: oklch(0.36 0 0);
+  --well: oklch(0.218 0 0);
+  --float: oklch(0.285 0 0);
+  --float-line: oklch(0.34 0 0);
+  --float-shadow: oklch(0 0 0 / 0.5);
+  --ink: oklch(0.95 0 0);
+  --dim: oklch(0.73 0 0);
+  --faint: oklch(0.52 0 0);
+  --accent: oklch(0.8 0.085 222);
+  --accent-soft: oklch(0.36 0.035 228);
+  --error: oklch(0.28 0.055 28);
+  --error-line: oklch(0.42 0.09 28);
+  --clip-fill: 0.39 0.038;
+  --clip-label: 0.89 0.05;
+  --clip-line: 0.44 0.042;
+  --clip-dot: 0.74 0.1;
+}
+
+/* Deep water: the dark side of the brand picture. */
+[data-theme="night"] {
+  color-scheme: dark;
+  --panel: oklch(0.215 0.02 238);
+  --stage: oklch(0.165 0.014 238);
+  --line: oklch(0.245 0.02 238);
+  --raise: oklch(0.262 0.023 238);
+  --control: oklch(0.325 0.027 238);
+  --well: oklch(0.182 0.018 238);
+  --float: oklch(0.25 0.023 238);
+  --float-line: oklch(0.3 0.024 238);
+  --float-shadow: oklch(0 0 0 / 0.5);
+  --ink: oklch(0.94 0.01 238);
+  --dim: oklch(0.71 0.024 238);
+  --faint: oklch(0.49 0.024 238);
+  --accent: oklch(0.8 0.085 222);
+  --accent-soft: oklch(0.33 0.043 222);
+  --error: oklch(0.28 0.055 28);
+  --error-line: oklch(0.42 0.09 28);
+  --clip-fill: 0.36 0.05;
+  --clip-label: 0.89 0.05;
+  --clip-line: 0.41 0.055;
+  --clip-dot: 0.74 0.1;
+}

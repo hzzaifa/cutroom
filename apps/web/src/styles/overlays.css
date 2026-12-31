@@ -1,0 +1,133 @@
+/* What floats over everything: pop-ups and messages. */
+
+#popover {
+  position: fixed;
+  z-index: 50;
+  background: var(--float);
+  border: 1px solid var(--float-line);
+  border-radius: 10px;
+  box-shadow: 0 12px 36px var(--float-shadow);
+  padding: 14px;
+  width: 330px;
+}
+
+#popover h2 {
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+
+#popover p {
+  margin: 0 0 10px;
+  color: var(--dim);
+  line-height: 1.5;
+}
+
+#popover code,
+#popover pre {
+  display: block;
+  background: var(--well);
+  border-radius: 6px;
+  padding: 9px;
+  font:
+    11px/1.5 ui-monospace,
+    Menlo,
+    monospace;
+  user-select: all;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0 0 10px;
+}
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--timeline-height) + 22px);
+  transform: translate(-50%, 10px);
+  background: var(--float);
+  border: 1px solid var(--float-line);
+  box-shadow: 0 8px 24px var(--float-shadow);
+  padding: 8px 13px;
+  border-radius: 8px;
+  opacity: 0;
+  transition: 0.18s;
+  pointer-events: none;
+  z-index: 60;
+  max-width: 560px;
+  user-select: text;
+}
+
+#toast.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+#toast.error {
+  background: var(--error);
+  border-color: var(--error-line);
+}
+
+.themes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.themes + .themes {
+  grid-template-columns: 1fr;
+  margin-top: 8px;
+}
+
+.theme {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+}
+
+.theme:hover {
+  border-color: var(--faint);
+}
+
+.theme.on {
+  border-color: var(--accent);
+}
+
+/* A small picture of the theme, in its own colours. */
+.theme-swatch {
+  width: 44px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: linear-gradient(var(--stage) 60%, var(--panel) 60%);
+  position: relative;
+  overflow: hidden;
+}
+
+.theme-swatch i {
+  position: absolute;
+  height: 5px;
+  border-radius: 2px;
+}
+
+.theme-swatch i:nth-child(1) {
+  left: 5px;
+  right: 14px;
+  bottom: 3px;
+  background: oklch(var(--clip-fill) var(--scene));
+}
+
+.theme-swatch i:nth-child(2) {
+  width: 5px;
+  right: 5px;
+  bottom: 3px;
+  background: oklch(var(--clip-fill) var(--text));
+}
+
+.theme-swatch i:nth-child(3) {
+  width: 10px;
+  right: 5px;
+  top: 5px;
+  background: var(--accent);
+}

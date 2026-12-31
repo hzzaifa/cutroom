@@ -1,46 +1,109 @@
+<p align="center">
+  <img src="docs/brand/banner.jpg" alt="Cutroom: agents write, you cut" />
+</p>
+
 # Cutroom
 
-A video editor that you and Claude use together. Claude writes shots as HTML. You get a timeline, a canvas and an export button, and you both see every change as it happens.
+A video editor that you share with an AI agent. The agent writes shots as HTML and puts them on a timeline. You watch it happen, move things around by hand, and export a finished video.
 
-## Start
+Everything runs on your computer. Works with any agent that speaks [MCP](https://modelcontextprotocol.io).
+
+![The editor, with a scene open on the timeline](docs/editor.jpg)
+
+## What it does
+
+- **Shots are web pages.** A scene is one HTML file. CSS animations, canvas, SVG and WebGL all work.
+- **You and the agent see the same thing.** Its changes appear in your timeline as it makes them, and yours are there when it looks. Undo works for both.
+- **Hands on.** Trim, split and drag clips. Go inside a scene, click a word and retype it, or drag an animation to change when it happens. Only those characters of the file change.
+- **Notes.** Press N to pin what you want changed to a moment. The agent works through your notes and answers each one.
+- **What you see is what you export.** The preview and the export draw the same frames, as MP4, GIF or PNG.
+- **Plain files.** A project is a folder with `project.json`, `scenes/` and `media/`. Edit it with anything.
+
+## Get started
+
+### Desktop app (macOS)
+
+One app with everything inside it. There is no download yet, so build it once. You need [Node](https://nodejs.org) 22.18 or later and [pnpm](https://pnpm.io).
 
 ```bash
-node bin/cutroom.mjs
+git clone https://github.com/hzzaifa/cutroom.git
+cd cutroom
+pnpm install
+pnpm app:package
 ```
 
-That opens the editor in its own window (http://127.0.0.1:4747). To let Claude Code drive it, click **Connect an agent** at the top and run the command shown there once. After that, ask for a video in plain words.
+Then drag `apps/desktop/release/mac-*/Cutroom.app` into Applications. It keeps videos in `Movies/Cutroom`; choose another folder under **File → Choose Projects Folder…**.
 
-Needs Node 22 or later, Google Chrome and ffmpeg. There is nothing to install and no build step.
+### From the terminal
+
+This also needs Google Chrome and ffmpeg 5 or later.
+
+```bash
+pnpm install
+pnpm build
+pnpm start
+```
+
+The editor opens at http://127.0.0.1:4747, and videos are kept in `projects/`.
+
+### Connect an agent
+
+Click **Connect an agent** at the top of the editor. It shows the command for your setup, and the same thing as a block for agents that use a config file:
+
+```json
+{
+  "mcpServers": {
+    "cutroom": {
+      "command": "node",
+      "args": ["/path/to/cutroom/bin/cutroom.mjs", "mcp"]
+    }
+  }
+}
+```
+
+Then ask for a video in plain words: “Make a 12 second vertical ad for my coffee shop.” If Cutroom is closed, it opens by itself.
 
 ## How it works
 
-| Part | What it is |
-|---|---|
-| Scene | One shot, an HTML file in `projects/<name>/scenes/`. CSS animations, canvas, SVG and WebGL all work. |
-| Clip | Something on the timeline: a scene, text, image, video, sound, shape or film. |
-| Film | A finished ad page from somewhere else, such as `~/ads/src/*.html`, opened live and not copied. |
-| Project | A folder: `project.json`, `scenes/`, `media/`, `renders/`. Plain files, saved as you edit. |
+| Word    | Meaning                                                                       |
+| ------- | ----------------------------------------------------------------------------- |
+| Scene   | One shot: an HTML file in the project's `scenes/` folder.                     |
+| Clip    | Something on the timeline: a scene, text, image, video, sound, shape or film. |
+| Film    | A finished web page that can draw any of its frames, opened live.             |
+| Project | A folder with everything a video needs.                                       |
 
-Scenes don't have a clock of their own. The editor tells them which moment to draw, so anything can be scrubbed, and the export draws the same frames as the preview. Exports open several headless Chromes, take a picture of each frame, and ffmpeg joins them with the sound.
+A scene has no clock of its own. The editor tells it which moment to draw, so it can be scrubbed like footage. An export opens several hidden browsers, takes a picture of every frame, and joins them with the sound in ffmpeg.
 
-## By hand
+<details>
+<summary><b>Opening a page as a film</b></summary>
 
-- Double-click a scene to go inside it: click an element to select it, drag to move it, double-click its words to retype them. Its animations appear as bars under the clip; drag them to change when things happen. Each edit changes only those characters in the scene's file.
-- Drag clips to move them, their edges to trim (hold ⌥ on the right edge to push later clips along). S splits, ⌫ deletes, ⇧⌫ closes the gap, ⌘Z undoes your changes and Claude's.
-- N pins a note to a moment. Tell Claude to go through your notes and it will answer each one.
-- Drop files anywhere, or paste a path under Media, also to an `.html` ad.
+A page can be a film when it draws any frame on request. With `?render=0,1,2` in its address, it draws each of those frames to a canvas, calls `toBlob`, and posts the result to `/frame/N`. A global `FILM = { width, height, fps, frames }` gives its size, and `T` or `at` its named moments. Paste the path of the page under **Media**.
 
-## Film pages
+</details>
 
-A page can be opened as a film when it draws any frame on request: with `?render=0,1,2` in the address it draws each frame to a canvas, calls `toBlob` and posts it to `/frame/N`. A global `FILM = { width, height, fps, frames, T or at }` gives its size and named moments. Cutroom shows what the page draws. A finishing pass that runs after rendering, such as `film_look.sh`, is not part of the page and is not applied.
+### Settings
 
-## Limits
+| Variable                            | What it changes                       |
+| ----------------------------------- | ------------------------------------- |
+| `CUTROOM_PORT`                      | The port, normally 4747               |
+| `CUTROOM_HOME`                      | The folder with the projects          |
+| `CUTROOM_FFMPEG`, `CUTROOM_FFPROBE` | Which ffmpeg to use                   |
+| `CHROME`                            | Which Chrome to use from the terminal |
 
-- Undo history lasts until the server stops. The project itself is saved at every change.
-- What is drawn inside a canvas or a film page can't be picked apart by hand; change it in code.
-- The server only answers this computer.
-- Git keeps only the sample video, `projects/cutroom-teaser`. Your own videos stay out of it; change `.gitignore` to include one.
+### Limits
 
-## Files
+- Undo history lasts until Cutroom closes. The project itself is saved at every change.
+- What is drawn inside a canvas can't be picked apart by hand. Change it in the scene's code.
+- The desktop app is built and tested on macOS with Apple silicon only.
 
-`server/` store, scenes, media, exports, MCP tools and the guides Claude reads. `web/` the editor; `player.js` draws both the preview and the export. `test/run.mjs` runs the checks: `node test/run.mjs`.
+### Safety
+
+Cutroom only answers your own computer, and refuses requests from other websites. Scenes are code: they run in your browser with the same access as any web page, so open projects from people you trust.
+
+## Contributing
+
+Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, and [AGENTS.md](AGENTS.md) explains how the code is organised, for people as well as agents.
+
+## License
+
+[MIT](LICENSE). The desktop app also contains Electron and ffmpeg, which have licenses of their own. The ffmpeg that the build fetches is meant for your own use: it includes parts that may not be passed on. Swap it for a redistributable build before you give the app to others.

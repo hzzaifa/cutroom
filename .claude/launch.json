@@ -1,1 +1,0 @@
-{ "version": "0.0.1", "configurations": [ { "name": "cutroom", "runtimeExecutable": "node", "runtimeArgs": ["bin/cutroom.mjs", "serve"], "port": 4747 } ] }

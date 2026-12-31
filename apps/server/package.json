@@ -1,0 +1,29 @@
+{
+  "name": "@cutroom/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./browser": "./src/browser/browser.ts",
+    "./config": "./src/config.ts",
+    "./http/startServer": "./src/http/startServer.ts",
+    "./isRunning": "./src/isRunning.ts",
+    "./mcp/stdioProxy": "./src/mcp/stdioProxy.ts"
+  },
+  "scripts": {
+    "dev": "node --watch src/bin.ts serve",
+    "start": "node src/bin.ts",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cutroom/contracts": "workspace:*",
+    "@cutroom/scene": "workspace:*"
+  },
+  "devDependencies": {
+    "@cutroom/web": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

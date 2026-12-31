@@ -1,0 +1,209 @@
+/** The timeline: tracks with clips, the ruler and the playhead. */
+import type { ClipInput } from "@cutroom/contracts/operations";
+import { addClip, uploadFiles } from "../editor/actions.ts";
+import { startDrag } from "../editor/drag.ts";
+import { emit, on } from "../editor/events.ts";
+import { pause, play, seek } from "../editor/playback.ts";
+import { editor, isLoaded, openSceneClip } from "../editor/state.ts";
+import { h, query } from "../lib/dom.ts";
+import { onThemeChange } from "../lib/theme.ts";
+import { toast } from "../lib/toast.ts";
+import { CLIP_DRAG_TYPE } from "../panel/panelItem.ts";
+import { animationRows } from "./animationRow.ts";
+import { clipElements, forgetDeletedClips, pulseClips } from "./clipElement.ts";
+import { startMarquee } from "./marquee.ts";
+import { highlightRow, rowAt, rowsElement } from "./rows.ts";
+import { drawRuler } from "./ruler.ts";
+import {
+  HEADER_WIDTH,
+  innerElement,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  scrollElement,
+  snapTime,
+  timeAtPointer,
+  toPixels,
+  toSeconds,
+  visibleWidth,
+} from "./scale.ts";
+import { initToolbar } from "./toolbar.ts";
+import { trackRow } from "./trackRow.ts";
+
+/** Empty room after the last clip, in seconds. */
+const ROOM_AT_END = 4;
+const FIRST_ZOOM_LIMIT = 140;
+const WHEEL_ZOOM_SPEED = 0.01;
+
+export function initTimeline(): void {
+  const scroll = scrollElement();
+  innerElement().append(
+    h("div", { class: "playhead-handle" }, h("i")),
+    h(
+      "div",
+      { class: "ruler", onpointerdown: scrub },
+      h("div", { class: "corner" }),
+      h("canvas"),
+      h("div", { class: "marks" }),
+    ),
+    h("div", { class: "timeline-rows", onpointerdown: startMarquee }),
+    h("div", { class: "playhead" }),
+    h("div", { class: "snap-line", hidden: true }),
+  );
+  const toolbar = initToolbar({ zoomTo });
+
+  /** Keeps the anchor in place: the pointer, or else the playhead when it can be seen. */
+  function zoomTo(pixelsPerSecond: number, anchor?: number): void {
+    const playhead = toPixels(editor.time) - scroll.scrollLeft;
+    const fixed = anchor ?? Math.min(visibleWidth(), Math.max(0, playhead));
+    const time = toSeconds(scroll.scrollLeft + fixed);
+    editor.pixelsPerSecond = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, pixelsPerSecond));
+    toolbar.showZoom();
+    draw();
+    scroll.scrollLeft = anchor === 0 ? 0 : toPixels(time) - fixed;
+    drawRuler();
+  }
+
+  scroll.addEventListener("scroll", drawRuler);
+  scroll.addEventListener(
+    "wheel",
+    (event) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const anchor = event.clientX - scroll.getBoundingClientRect().left - HEADER_WIDTH;
+      const factor = Math.exp(-event.deltaY * WHEEL_ZOOM_SPEED);
+      zoomTo(editor.pixelsPerSecond * factor, anchor);
+    },
+    { passive: false },
+  );
+  acceptDrops(scroll);
+  initSplitter();
+
+  on("change", ({ isFirst }) => {
+    if (!isFirst) return draw();
+    const fitting = (visibleWidth() - 40) / Math.max(ROOM_AT_END, editor.project.duration);
+    zoomTo(Math.min(FIRST_ZOOM_LIMIT, fitting), 0);
+  });
+  on("select", draw);
+  on("sceneReady", draw);
+  on("time", movePlayhead);
+  on("zoom", (factor) => zoomTo(editor.pixelsPerSecond * factor));
+  on("pulse", pulseClips);
+  addEventListener("resize", draw);
+  onThemeChange(draw);
+}
+
+function draw(): void {
+  if (!isLoaded()) return;
+  const { tracks, clips, duration } = editor.project;
+  const scroll = scrollElement();
+  const { scrollTop } = scroll;
+  const end = Math.max(duration + ROOM_AT_END, toSeconds(visibleWidth()));
+  innerElement().style.width = `${HEADER_WIDTH + toPixels(end)}px`;
+
+  const openScene = openSceneClip();
+  const rows = tracks.flatMap((track) => [
+    trackRow(track),
+    ...(openScene?.track === track.id ? animationRows(openScene) : []),
+  ]);
+  const hint = h(
+    "div",
+    { class: "hint" },
+    "Nothing here yet. Ask your agent for a video, drop in a file, or add text from the left.",
+  );
+  rowsElement().replaceChildren(...rows, ...(clips.length ? [] : [hint]));
+  forgetDeletedClips();
+  drawMarks();
+  drawSelection();
+  scroll.scrollTop = scrollTop;
+  drawRuler();
+  emit("time");
+}
+
+function drawSelection(): void {
+  for (const [id, element] of clipElements()) {
+    element.classList.toggle("selected", editor.selection.has(id));
+  }
+}
+
+function drawMarks(): void {
+  const { markers, notes } = editor.project;
+  const at = (time: number) => `left:${toPixels(time)}px`;
+  query(".marks").replaceChildren(
+    ...markers.map(({ t, label }) => h("div", { class: "marker", style: at(t) }, label)),
+    ...notes.map(({ t, text, reply, done }) => {
+      const show = () => {
+        seek(t);
+        toast(reply ? `${text}  →  ${reply}` : text);
+      };
+      const className = `pin${done ? " done" : ""}`;
+      return h("div", { class: className, title: text, style: at(t), onclick: show });
+    }),
+  );
+}
+
+function movePlayhead(): void {
+  const x = toPixels(editor.time);
+  const transform = `translateX(${x}px)`;
+  query(".playhead").style.transform = transform;
+  query(".playhead-handle").style.transform = transform;
+  if (!editor.isPlaying) return;
+  const scroll = scrollElement();
+  const visible = x - scroll.scrollLeft;
+  if (visible > visibleWidth() - 30 || visible < 0) scroll.scrollLeft = x - 60;
+}
+
+/** Dragging along the ruler moves the playhead. Playback goes on after. */
+function scrub(event: PointerEvent): void {
+  if ((event.target as Element).closest(".pin, .corner")) return;
+  const wasPlaying = editor.isPlaying;
+  pause();
+  seek(timeAtPointer(event));
+  startDrag(event, {
+    move: (_dx, _dy, moved) => seek(Math.min(timeAtPointer(moved), editor.project.duration)),
+    end: () => {
+      if (wasPlaying) play();
+    },
+  });
+}
+
+/** Files from the computer, and items from the panel on the left. */
+function acceptDrops(scroll: HTMLElement): void {
+  scroll.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    highlightRow(rowAt(event));
+  });
+  scroll.addEventListener("dragleave", () => highlightRow(null));
+  scroll.addEventListener("drop", (event) => {
+    event.preventDefault();
+    highlightRow(null);
+    const { dataTransfer } = event;
+    const start = Math.max(0, snapTime(timeAtPointer(event)).time);
+    if (dataTransfer?.files.length) {
+      event.stopPropagation();
+      void uploadFiles([...dataTransfer.files], start);
+      return;
+    }
+    const json = dataTransfer?.getData(CLIP_DRAG_TYPE);
+    if (!json) return;
+    const track = rowAt(event)?.dataset.track;
+    addClip({ ...(JSON.parse(json) as ClipInput), start, track }).catch(() => {});
+  });
+}
+
+const MIN_HEIGHT = 150;
+/** What the rest of the window keeps. */
+const ROOM_ABOVE = 300;
+
+function initSplitter(): void {
+  query("#split").addEventListener("pointerdown", (event) => {
+    const { clientHeight } = query("#timeline");
+    startDrag(event, {
+      move(_dx, dy) {
+        const height = Math.max(MIN_HEIGHT, Math.min(innerHeight - ROOM_ABOVE, clientHeight - dy));
+        document.documentElement.style.setProperty("--timeline-height", `${height}px`);
+        emit("layout");
+        drawRuler();
+      },
+    });
+  });
+}

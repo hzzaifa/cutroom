@@ -1,0 +1,20 @@
+{
+  "name": "@cutroom/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./api": "./src/api.ts",
+    "./audible": "./src/audible.ts",
+    "./events": "./src/events.ts",
+    "./operations": "./src/operations.ts",
+    "./project": "./src/project.ts",
+    "./runtime": "./src/runtime.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

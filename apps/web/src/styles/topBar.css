@@ -1,0 +1,114 @@
+/* The bar at the top, and what the export button opens. */
+
+#top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.logo .mark {
+  display: block;
+  width: 16px;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  margin-right: 6px;
+}
+
+#project-name {
+  background: none;
+  border: 0;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  width: 190px;
+  text-overflow: ellipsis;
+}
+
+#project-name:hover,
+#project-name:focus {
+  background: var(--raise);
+}
+
+#export {
+  margin-left: 8px;
+}
+
+#agent-activity {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#agent.button {
+  margin-right: 6px;
+}
+
+#agent.connected {
+  color: var(--ink);
+}
+
+.segments {
+  display: flex;
+  background: var(--well);
+  border-radius: 7px;
+  padding: 2px;
+  margin-bottom: 8px;
+}
+
+.segments button {
+  flex: 1;
+  height: 24px;
+  border-radius: 5px;
+  color: var(--dim);
+}
+
+.segments button.on {
+  background: var(--float);
+  box-shadow: 0 1px 2px #0000001f;
+  color: var(--ink);
+}
+
+.job {
+  padding: 8px 0;
+  border-top: 1px solid var(--float-line);
+}
+
+.job .progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--well);
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.job .progress i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.job-line {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.job-line span:first-child {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.export-button {
+  width: 100%;
+  margin-bottom: 12px;
+}

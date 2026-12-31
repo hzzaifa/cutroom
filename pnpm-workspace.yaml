@@ -1,0 +1,15 @@
+packages:
+  - apps/*
+  - packages/*
+
+# One version of each shared tool for the whole repo.
+catalog:
+  "@types/node": 26.6.12
+  typescript: 7.1.2
+  vite: 8.4.6
+  vitest: 5.1.2
+
+# The only packages that may run a script when they are installed. ffmpeg-static fetches ffmpeg,
+# and the build of the desktop app checks that it is the one we expect.
+onlyBuiltDependencies:
+  - ffmpeg-static

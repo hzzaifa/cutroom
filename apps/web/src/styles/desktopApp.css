@@ -1,0 +1,13 @@
+/* In the desktop app the page reaches up to the top of the window, around its three buttons. */
+
+.desktop-app :is(#top, .home-bar) {
+  padding-left: 88px;
+}
+
+.desktop-app :is(#top, .home-bar) {
+  -webkit-app-region: drag;
+}
+
+.desktop-app #top :is(a, button, input) {
+  -webkit-app-region: no-drag;
+}

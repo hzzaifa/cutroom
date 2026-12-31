@@ -1,0 +1,23 @@
+{
+  "name": "@cutroom/scene",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./buildScene": "./src/buildScene.ts",
+    "./editLayer": "./src/editLayer.ts",
+    "./layers": "./src/layers.ts",
+    "./props": "./src/props.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cutroom/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

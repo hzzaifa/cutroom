@@ -1,0 +1,28 @@
+{
+  "name": "@cutroom/player",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./keyframes": "./src/keyframes.ts",
+    "./math": "./src/math.ts",
+    "./player": "./src/player.ts",
+    "./random": "./src/random.ts",
+    "./sound": "./src/sound.ts",
+    "./runtime/film": "./src/runtime/film.ts",
+    "./runtime/elementName": "./src/runtime/elementName.ts",
+    "./runtime/globals": "./src/runtime/globals.ts",
+    "./runtime/scene": "./src/runtime/scene.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cutroom/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

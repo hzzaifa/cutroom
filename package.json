@@ -1,10 +1,39 @@
 {
-  "name": "cutroom",
-  "version": "0.1.0",
-  "description": "A video editor that you and an AI agent use together. Scenes are HTML; the timeline is yours.",
-  "type": "module",
+  "name": "@cutroom/monorepo",
+  "version": "0.2.0",
   "private": true,
-  "bin": { "cutroom": "bin/cutroom.mjs" },
-  "scripts": { "start": "node bin/cutroom.mjs", "test": "node test/run.mjs" },
-  "engines": { "node": ">=22" }
+  "description": "A video editor that you and an AI agent use together. Scenes are HTML; the timeline is yours.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hzzaifa/cutroom.git"
+  },
+  "bin": {
+    "cutroom": "bin/cutroom.mjs"
+  },
+  "type": "module",
+  "scripts": {
+    "start": "node bin/cutroom.mjs",
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "app": "pnpm build && pnpm --filter @cutroom/desktop start",
+    "app:package": "turbo run package",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "lint": "oxlint --deny-warnings",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "check": "turbo run typecheck test && pnpm lint && pnpm fmt:check"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
+    "turbo": "2.11.18",
+    "typescript": "catalog:"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "packageManager": "pnpm@10.30.1"
 }

@@ -1,0 +1,121 @@
+/* The start page. */
+
+#home {
+  height: 100%;
+  overflow: auto;
+}
+
+.home-bar {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.home-content {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 40px 28px 56px;
+}
+
+.home-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  margin-bottom: 24px;
+}
+
+#home h1 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+
+#home .new {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#home .new input,
+#home .new select {
+  height: 32px;
+  background: var(--panel);
+  border: 1px solid var(--float-line);
+  border-radius: 8px;
+  padding: 0 10px;
+}
+
+#home .new select {
+  padding-right: 6px;
+}
+
+#home .new input {
+  width: 200px;
+}
+
+#home .new :is(input, select):focus-visible {
+  outline: 0;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+#home .new .primary {
+  height: 32px;
+  border-radius: 8px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 24px 20px;
+}
+
+.cover {
+  height: 200px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--stage) center / auto calc(100% - 28px) no-repeat;
+  transition: border-color 0.12s;
+}
+
+.card:hover .cover {
+  border-color: var(--faint);
+}
+
+.card-text {
+  padding: 10px 2px 0;
+}
+
+.card-text div {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.card-text div:first-child {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.no-videos {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 72px 20px;
+  border: 1px dashed var(--float-line);
+  border-radius: 12px;
+}
+
+.no-videos b {
+  font-size: 13px;
+  font-weight: 550;
+}

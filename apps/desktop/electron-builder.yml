@@ -1,0 +1,18 @@
+appId: io.github.hzzaifa.cutroom
+productName: Cutroom
+electronDist: node_modules/electron/dist
+directories:
+  output: release
+files:
+  - package.json
+  - dist/**
+  - "!dist/resources"
+extraResources:
+  - from: dist/resources
+mac:
+  target: dir
+  category: public.app-category.video
+  icon: resources/icon.png
+  # Signed for this Mac only. Giving the app to others needs an Apple developer account.
+  identity: "-"
+  hardenedRuntime: false

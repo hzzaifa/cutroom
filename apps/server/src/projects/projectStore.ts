@@ -1,0 +1,214 @@
+import fs from "node:fs";
+import path from "node:path";
+import type { CreateProjectBody } from "@cutroom/contracts/api";
+import type { Author, ServerEvent } from "@cutroom/contracts/events";
+import type { Operation, OperationResults } from "@cutroom/contracts/operations";
+import type { ProjectData, ProjectSummary } from "@cutroom/contracts/project";
+import { applyOperation } from "./operations/index.ts";
+import {
+  measureDuration,
+  viewProject,
+  type OpenProject,
+  type SceneSources,
+} from "./openProject.ts";
+import {
+  projectFile,
+  readProject,
+  saveProject,
+  watchProject,
+  writeNewProject,
+} from "./projectFiles.ts";
+import { createId, isSlug, requireFps, requireSize, slugify } from "./values.ts";
+
+const MAX_UNDO = 200;
+/** Changes that share a key within this time become one undo step, in milliseconds. */
+const MERGE_WINDOW = 2000;
+
+/** An event for one project, or for every open editor. */
+export type EventTarget = string | "*";
+export type EventListener = (target: EventTarget, event: ServerEvent) => void;
+
+export interface CommitOptions {
+  by?: Author;
+  label?: string;
+  key?: string | null;
+}
+
+interface State {
+  data: ProjectData;
+  scenes: SceneSources;
+}
+
+const serialize = ({ data, scenes }: OpenProject): string => JSON.stringify({ data, scenes });
+
+function restore(project: OpenProject, serialized: string): void {
+  const { data, scenes } = JSON.parse(serialized) as State;
+  project.data = data;
+  project.scenes = scenes;
+}
+
+function pushUndo(project: OpenProject, state: string): void {
+  project.undo.push(state);
+  if (project.undo.length > MAX_UNDO) project.undo.shift();
+  project.redo = [];
+}
+
+/** All projects, and the only way to change one. People and agents share one undo history. */
+export class ProjectStore {
+  private readonly home: string;
+  private readonly open = new Map<string, OpenProject>();
+  private readonly listeners = new Set<EventListener>();
+  private readonly stopWatching: (() => void)[] = [];
+
+  constructor(home: string) {
+    this.home = home;
+    fs.mkdirSync(home, { recursive: true });
+  }
+
+  /** Newest first. */
+  list(): ProjectSummary[] {
+    return fs
+      .readdirSync(this.home)
+      .filter((slug) => isSlug(slug) && fs.existsSync(projectFile(this.dirOf(slug))))
+      .map((slug) => {
+        const { name, width, height, fps, duration, clips } = this.get(slug).data;
+        const changed = fs.statSync(projectFile(this.dirOf(slug))).mtimeMs;
+        return { slug, name, width, height, fps, duration, clips: clips.length, changed };
+      })
+      .toSorted((a, b) => b.changed - a.changed);
+  }
+
+  create(options: CreateProjectBody): OpenProject {
+    const { name = "Untitled", background = "#000000" } = options;
+    const data: ProjectData = {
+      name,
+      width: requireSize(options.width ?? 1080),
+      height: requireSize(options.height ?? 1920),
+      fps: requireFps(options.fps ?? 30),
+      background,
+      duration: 0,
+      tracks: [{ id: createId("t"), name: "Main", kind: "visual" }],
+      clips: [],
+      assets: [],
+      notes: [],
+      markers: [],
+    };
+    const slug = this.findFreeSlug(slugify(name));
+    writeNewProject(this.dirOf(slug), data);
+    return this.get(slug);
+  }
+
+  get(slug: string): OpenProject {
+    const existing = this.open.get(slug);
+    if (existing) return existing;
+
+    if (!isSlug(slug)) throw new Error("Bad project name");
+    const dir = this.dirOf(slug);
+    if (!fs.existsSync(projectFile(dir))) {
+      throw new Error(`No project called "${slug}". Use list_projects to see what exists.`);
+    }
+    const project: OpenProject = {
+      slug,
+      dir,
+      ...readProject(dir),
+      rev: 1,
+      undo: [],
+      redo: [],
+      lastChange: { key: null, at: 0 },
+      savedJson: undefined,
+    };
+    this.open.set(slug, project);
+    this.watch(project);
+    return project;
+  }
+
+  /** Applies all operations or none of them. */
+  commit<const Operations extends readonly Operation[]>(
+    slug: string,
+    operations: Operations,
+    { by = "user", label = "", key = null }: CommitOptions = {},
+  ): OperationResults<Operations> {
+    const project = this.get(slug);
+    const before = serialize(project);
+    const touched = new Set<string>();
+    let results: unknown[];
+    try {
+      results = operations.map((operation) => applyOperation({ project, touched }, operation));
+    } catch (error) {
+      restore(project, before);
+      throw error;
+    }
+    if (serialize(project) !== before) {
+      const { lastChange } = project;
+      const continues =
+        key !== null && key === lastChange.key && Date.now() - lastChange.at <= MERGE_WINDOW;
+      if (continues) project.redo = [];
+      else pushUndo(project, before);
+      project.lastChange = { key, at: Date.now() };
+      this.finish(project, by, [...touched], label);
+    }
+    return results as OperationResults<Operations>;
+  }
+
+  /** Steps through the history. Returns false when there is nothing to undo or redo. */
+  travel(slug: string, direction: "undo" | "redo", by: Author = "user"): boolean {
+    const project = this.get(slug);
+    const state = project[direction].pop();
+    if (state === undefined) return false;
+    project[direction === "undo" ? "redo" : "undo"].push(serialize(project));
+    restore(project, state);
+    project.lastChange = { key: null, at: 0 };
+    this.finish(project, by, [], direction === "undo" ? "Undo" : "Redo");
+    return true;
+  }
+
+  subscribe(listener: EventListener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  emit(target: EventTarget, event: ServerEvent): void {
+    for (const listener of this.listeners) listener(target, event);
+  }
+
+  close(): void {
+    for (const stop of this.stopWatching.splice(0)) stop();
+    this.open.clear();
+  }
+
+  private dirOf(slug: string): string {
+    return path.join(this.home, slug);
+  }
+
+  private findFreeSlug(wanted: string): string {
+    let slug = wanted;
+    for (let n = 2; fs.existsSync(this.dirOf(slug)); n++) slug = `${wanted}-${n}`;
+    return slug;
+  }
+
+  private finish(project: OpenProject, by: Author, touched: string[], label: string): void {
+    project.data.duration = measureDuration(project.data.clips);
+    project.rev++;
+    saveProject(project);
+    const view = viewProject(project);
+    this.emit(project.slug, { type: "change", by, touched, label, project: view });
+  }
+
+  private watch(project: OpenProject): void {
+    const { slug } = project;
+    const stop = watchProject(project, {
+      onScene: (name, html) =>
+        void this.commit(slug, [{ op: "writeScene", name, html }], {
+          by: "disk",
+          label: `Edit ${name} on disk`,
+        }),
+      onProject: (data) => {
+        pushUndo(project, serialize(project));
+        project.data = data;
+        this.finish(project, "disk", [], "Edit project.json on disk");
+      },
+      onProblem: (message) => this.emit(slug, { type: "problem", message }),
+    });
+    this.stopWatching.push(stop);
+  }
+}

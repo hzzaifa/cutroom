@@ -1,6 +1,15 @@
+node_modules
+dist
+release
+.turbo
+
+# Your own videos stay out of Git. Only the sample is kept.
 projects/*
 !projects/cutroom-teaser
 projects/*/cache
 projects/*/renders
-node_modules
+
 .DS_Store
+
+# Settings of the tools you use to work on this.
+.claude

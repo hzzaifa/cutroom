@@ -1,0 +1,151 @@
+/* The canvas. */
+
+#stage {
+  grid-area: stage;
+  position: relative;
+  overflow: hidden;
+  background: var(--stage);
+  min-width: 0;
+}
+
+#view {
+  position: absolute;
+  transform-origin: 0 0;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 8px 30px var(--float-shadow);
+}
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  outline: none;
+}
+
+#crumb {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--dim);
+  pointer-events: none;
+}
+
+#crumb button {
+  pointer-events: auto;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--float);
+  border: 1px solid var(--line);
+}
+
+#crumb button:hover {
+  color: var(--ink);
+}
+
+.box {
+  position: absolute;
+  border: 1.5px solid var(--accent);
+  pointer-events: none;
+}
+
+.box.hover {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  border-width: 1px;
+}
+
+.box.open {
+  border-style: dashed;
+  border-color: var(--accent);
+  border-width: 1px;
+}
+
+.box i {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: #fff;
+  border: 1.5px solid var(--accent);
+  border-radius: 2px;
+  pointer-events: auto;
+}
+
+.box i:nth-child(1) {
+  left: -5px;
+  top: -5px;
+  cursor: nwse-resize;
+}
+
+.box i:nth-child(2) {
+  right: -5px;
+  top: -5px;
+  cursor: nesw-resize;
+}
+
+.box i:nth-child(3) {
+  left: -5px;
+  bottom: -5px;
+  cursor: nesw-resize;
+}
+
+.box i:nth-child(4) {
+  right: -5px;
+  bottom: -5px;
+  cursor: nwse-resize;
+}
+
+.guide {
+  position: absolute;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.scene-problem {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  right: 12px;
+  background: var(--error);
+  border: 1px solid var(--error-line);
+  border-radius: 7px;
+  padding: 8px 10px;
+  user-select: text;
+  max-height: 90px;
+  overflow: auto;
+}
+
+#code {
+  position: absolute;
+  inset: 0;
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  z-index: 5;
+}
+
+#code header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+#code textarea {
+  flex: 1;
+  background: var(--well);
+  border: 0;
+  outline: 0;
+  resize: none;
+  padding: 12px 14px;
+  font:
+    12px/1.55 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}

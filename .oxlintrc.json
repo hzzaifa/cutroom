@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise"],
+  "rules": {
+    "max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }],
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-imports": "error",
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    // Our own globals, on pages that also run other people's code.
+    "no-underscore-dangle": [
+      "error",
+      { "allow": ["__cutroomConfig", "__cutroomScene", "__cutroomFilm", "__cutroomRenderer"] }
+    ],
+    // `import type {}` brings in the types of those globals.
+    "import/no-empty-named-blocks": "off",
+    "unicorn/require-module-specifiers": "off",
+    // Spreads keep each ffmpeg option on one line with its value.
+    "unicorn/no-useless-spread": "off",
+    // Our elements have one listener for each event.
+    "unicorn/prefer-add-event-listener": "off",
+    // Small helpers sit next to the only code that uses them.
+    "unicorn/consistent-function-scoping": "off",
+    "no-await-in-loop": "off",
+    "oxc/no-map-spread": "off",
+    "promise/always-return": "off"
+  },
+  "overrides": [
+    {
+      "files": ["bin/**"],
+      "rules": { "import/no-unassigned-import": "off" }
+    }
+  ],
+  "ignorePatterns": ["**/dist/**", "projects/**"]
+}

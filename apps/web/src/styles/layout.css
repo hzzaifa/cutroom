@@ -1,0 +1,47 @@
+/* Where the parts of the editor go. */
+
+#app {
+  height: 100%;
+  display: grid;
+  grid-template: 48px minmax(0, 1fr) 5px var(--timeline-height) / 240px minmax(0, 1fr) 300px;
+  grid-template-areas: "top top top" "left stage right" "split split split" "tl tl tl";
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clip.pulse::after {
+    animation-duration: 0.01s;
+  }
+  #toast {
+    transition: none;
+  }
+}
+
+@media (max-width: 860px) {
+  #project-size {
+    display: none;
+  }
+  #top .grow:first-of-type {
+    display: none;
+  }
+}
+
+/* A narrow, tall window: the picture gets the full width, and the panels sit under it. */
+@media (max-width: 860px) and (min-height: 700px) {
+  #app {
+    grid-template: 48px minmax(0, 1.7fr) minmax(150px, 1fr) 5px min(
+        var(--timeline-height),
+        45vh
+      ) / minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-areas: "top top" "stage stage" "left right" "split split" "tl tl";
+  }
+  #left,
+  #right {
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 860px) and (max-height: 699px) {
+  #app {
+    grid-template-columns: 170px minmax(0, 1fr) 210px;
+  }
+}

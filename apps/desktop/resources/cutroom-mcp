@@ -1,0 +1,4 @@
+#!/bin/sh
+# What an agent runs to work with the Cutroom app. The app's own program doubles as Node.
+contents="$(cd "$(dirname "$0")/.." && pwd)"
+ELECTRON_RUN_AS_NODE=1 exec "$contents/MacOS/Cutroom" "$contents/Resources/app.asar/dist/mcp.js"
