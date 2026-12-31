@@ -5,6 +5,12 @@ import { scrollElement, toPixels, toSeconds, visibleWidth } from "./scale.ts";
 const HEIGHT = 32;
 /** Labels need this much room, in pixels. */
 const LABEL_SPACE = 64;
+/** Clear of the playhead's handle when it is at the same time. */
+const LABEL_OFFSET = 8;
+/** The labels stand above the short ticks, and below the markers. */
+const LABEL_BASELINE = 24;
+const LABEL_TICK_TOP = 16;
+const SHORT_TICK_TOP = 28;
 /** Ticks are fainter than the labels. */
 const TICK_OPACITY = 0.4;
 
@@ -26,8 +32,9 @@ function chooseSteps(): TickSteps {
 /** With frames when zoomed in, otherwise as minutes and seconds. */
 function formatLabel(time: number, step: number): string {
   if (step < 0.5) return formatProjectTime(time).slice(2);
-  const seconds = String(Number((time % 60).toFixed(1))).padStart(2, "0");
-  return `${Math.floor(time / 60)}:${seconds}`;
+  const [seconds = "", tenths] = String(Number((time % 60).toFixed(1))).split(".");
+  const clock = `${Math.floor(time / 60)}:${seconds.padStart(2, "0")}`;
+  return tenths ? `${clock}.${tenths}` : clock;
 }
 
 /** Only draws what is on screen, so that a long video costs no more than a short one. */
@@ -55,9 +62,9 @@ export function drawRuler(): void {
     const time = index * tick;
     const x = Math.round(toPixels(time) - scrollLeft) + 0.5;
     const hasLabel = Math.abs(time / label - Math.round(time / label)) < 1e-4;
-    context.moveTo(x, hasLabel ? 21 : 26);
+    context.moveTo(x, hasLabel ? LABEL_TICK_TOP : SHORT_TICK_TOP);
     context.lineTo(x, HEIGHT);
-    if (hasLabel) context.fillText(formatLabel(time, label), x + 4, 27);
+    if (hasLabel) context.fillText(formatLabel(time, label), x + LABEL_OFFSET, LABEL_BASELINE);
   }
   context.globalAlpha = TICK_OPACITY;
   context.stroke();

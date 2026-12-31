@@ -30,8 +30,10 @@ import {
 import { initToolbar } from "./toolbar.ts";
 import { trackRow } from "./trackRow.ts";
 
-/** Empty room after the last clip, in seconds. */
+/** Empty room after the last clip, in seconds, for a video that is wider than the window. */
 const ROOM_AT_END = 4;
+/** What stays free after the last clip when the whole video fits, in pixels. */
+const MARGIN_AT_END = 40;
 const FIRST_ZOOM_LIMIT = 140;
 const WHEEL_ZOOM_SPEED = 0.01;
 
@@ -64,7 +66,10 @@ export function initTimeline(): void {
     drawRuler();
   }
 
-  scroll.addEventListener("scroll", drawRuler);
+  scroll.addEventListener("scroll", () => {
+    drawRuler();
+    hidePlayheadBehindNames();
+  });
   scroll.addEventListener(
     "wheel",
     (event) => {
@@ -84,7 +89,9 @@ export function initTimeline(): void {
 
   on("change", ({ isFirst }) => {
     if (!isFirst) return draw();
-    const fitting = (visibleWidth() - 40) / Math.max(ROOM_AT_END, editor.project.duration);
+    showAllTracks();
+    const fitting =
+      (visibleWidth() - MARGIN_AT_END) / Math.max(ROOM_AT_END, editor.project.duration);
     zoomTo(Math.min(FIRST_ZOOM_LIMIT, fitting), 0);
   });
   on("select", draw);
@@ -107,20 +114,20 @@ function draw(): void {
   const { tracks, clips, duration } = editor.project;
   const scroll = scrollElement();
   const { scrollTop } = scroll;
-  const end = Math.max(duration + ROOM_AT_END, toSeconds(visibleWidth()));
-  innerElement().style.width = `${HEADER_WIDTH + toPixels(end)}px`;
+  const isAllVisible = toPixels(duration) + MARGIN_AT_END <= visibleWidth() + 1;
+  innerElement().style.width = isAllVisible
+    ? "100%"
+    : `${HEADER_WIDTH + toPixels(duration + ROOM_AT_END)}px`;
 
   const openScene = openSceneClip();
   const rows = tracks.flatMap((track) => [
     trackRow(track),
     ...(openScene?.track === track.id ? animationRows(openScene) : []),
   ]);
-  const hint = h(
-    "div",
-    { class: "hint" },
-    "Nothing here yet. Ask your agent for a video, drop in a file, or add text from the left.",
-  );
-  rowsElement().replaceChildren(...rows, ...(clips.length ? [] : [hint]));
+  const isEmpty = !clips.length;
+  const hint = h("div", { class: "hint" }, "Ask your agent for a video, or drop in a file.");
+  rowsElement().replaceChildren(...rows, ...(isEmpty ? [hint] : []));
+  innerElement().classList.toggle("without-clips", isEmpty);
   forgetDeletedClips();
   drawMarks();
   drawSelection();
@@ -167,10 +174,16 @@ function movePlayhead(): void {
   const transform = `translateX(${x}px)`;
   query(".playhead").style.transform = transform;
   query(".playhead-handle").style.transform = transform;
+  hidePlayheadBehindNames();
   if (!editor.isPlaying) return;
   const scroll = scrollElement();
   const visible = x - scroll.scrollLeft;
   if (visible > visibleWidth() - 30 || visible < 0) scroll.scrollLeft = x - 60;
+}
+
+function hidePlayheadBehindNames(): void {
+  const isBehind = toPixels(editor.time) < scrollElement().scrollLeft;
+  innerElement().classList.toggle("playhead-behind", isBehind);
 }
 
 /** Dragging along the ruler moves the playhead. Playback goes on after. */
@@ -224,6 +237,24 @@ function acceptDrops(scroll: HTMLElement): void {
 const MIN_HEIGHT = 150;
 /** What the rest of the window keeps. */
 const ROOM_ABOVE = 300;
+/** How much of the window the timeline takes by itself. Dragging can give it more. */
+const LARGEST_SHARE = 0.42;
+
+function setHeight(height: number): void {
+  document.documentElement.style.setProperty("--timeline-height", `${height}px`);
+  emit("layout");
+}
+
+/** Makes the timeline taller when a video opens with more tracks than fit. */
+function showAllTracks(): void {
+  draw();
+  const { scrollHeight, clientHeight } = scrollElement();
+  if (scrollHeight <= clientHeight) return;
+  const height = query("#timeline").clientHeight;
+  setHeight(
+    Math.max(height, Math.min(innerHeight * LARGEST_SHARE, height + scrollHeight - clientHeight)),
+  );
+}
 
 function initSplitter(): void {
   query("#split").addEventListener("pointerdown", (event) => {
@@ -231,8 +262,7 @@ function initSplitter(): void {
     startDrag(event, {
       move(_dx, dy) {
         const height = Math.max(MIN_HEIGHT, Math.min(innerHeight - ROOM_ABOVE, clientHeight - dy));
-        document.documentElement.style.setProperty("--timeline-height", `${height}px`);
-        emit("layout");
+        setHeight(height);
         drawRuler();
       },
     });

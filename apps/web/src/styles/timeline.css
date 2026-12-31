@@ -60,6 +60,35 @@
   overscroll-behavior: contain;
 }
 
+/* Always there when something is out of sight. Macs hide theirs until you scroll. */
+.timeline-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.timeline-scroll::-webkit-scrollbar-thumb {
+  background: var(--faint);
+  background-clip: content-box;
+  border: 3px solid transparent;
+  border-radius: 5px;
+}
+
+.timeline-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--dim);
+}
+
+.timeline-scroll::-webkit-scrollbar-track:horizontal {
+  margin-left: var(--track-header-width);
+}
+
+.timeline-scroll::-webkit-scrollbar-track:vertical {
+  margin-top: 32px;
+}
+
+.timeline-scroll::-webkit-scrollbar-corner {
+  background: none;
+}
+
 .timeline-inner {
   position: relative;
   min-height: 100%;
@@ -425,10 +454,19 @@ input.marker {
 .hint {
   position: sticky;
   left: 0;
-  width: min(100vw, 900px);
-  padding: 26px 20px;
+  width: min(100%, 100vw);
+  padding: 40px 20px;
   color: var(--dim);
-  line-height: 1.6;
+  text-align: center;
+}
+
+/* There is nothing to play yet. */
+.timeline-inner.without-clips :is(.playhead, .playhead-handle) {
+  display: none;
+}
+
+.timeline-inner.playhead-behind :is(.playhead, .playhead-handle) {
+  visibility: hidden;
 }
 
 .marquee {
