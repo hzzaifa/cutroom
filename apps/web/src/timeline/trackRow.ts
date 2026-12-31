@@ -1,7 +1,7 @@
 import type { Track } from "@cutroom/contracts/project";
 import { change } from "../editor/project.ts";
 import { editor } from "../editor/state.ts";
-import { blurOnEnter, h } from "../lib/dom.ts";
+import { blurOnEnter, h, query } from "../lib/dom.ts";
 import { iconButton, type IconName } from "../lib/icons.ts";
 import { openTrackMenu } from "../menus/trackMenu.ts";
 import { drawClip } from "./clipElement.ts";
@@ -10,7 +10,6 @@ export function trackRow(track: Track): HTMLElement {
   const clips = editor.project.clips.filter((clip) => clip.track === track.id);
   const isOff = track.kind === "audio" ? track.muted : track.hidden;
   const canDelete = !clips.length && editor.project.tracks.length > 1;
-  const name = nameField(track);
   return h(
     "div",
     { class: `track-row ${track.kind}${isOff ? " off" : ""}`, "data-track": track.id },
@@ -18,9 +17,9 @@ export function trackRow(track: Track): HTMLElement {
       "div",
       {
         class: "track-header",
-        oncontextmenu: (event) => openTrackMenu(event, track, () => name.select()),
+        oncontextmenu: (event) => openTrackMenu(event, track, () => startRenaming(track)),
       },
-      name,
+      nameField(track),
       canDelete &&
         iconButton("trash", "Remove this empty track", () =>
           change({ op: "deleteTrack", id: track.id }),
@@ -36,7 +35,14 @@ export function trackRow(track: Track): HTMLElement {
   );
 }
 
-function nameField({ id, name }: Track): HTMLInputElement {
+/** Finds the field anew: the row may have been drawn again while the menu was open. */
+function startRenaming({ id }: Track): void {
+  const field = query<HTMLInputElement>(`[data-track="${id}"] .track-header input`);
+  field.focus();
+  field.select();
+}
+
+function nameField({ id, name }: Track): HTMLElement {
   const field = h("input", {
     value: name,
     spellcheck: false,

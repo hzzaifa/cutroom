@@ -3,12 +3,10 @@ import { h } from "./dom.ts";
 interface EditOptions {
   value: string;
   save(typed: string): void;
-  /** Runs when the field is gone, whether something was saved or not. */
-  done?(): void;
 }
 
 /** Puts a field where some words are. Enter or a click elsewhere saves, Escape doesn't. */
-export function editInPlace(words: HTMLElement, { value, save, done }: EditOptions): void {
+export function editInPlace(words: HTMLElement, { value, save }: EditOptions): void {
   const input = h("input", {
     class: words.className,
     style: words.style.cssText,
@@ -23,7 +21,6 @@ export function editInPlace(words: HTMLElement, { value, save, done }: EditOptio
     input.replaceWith(words);
     const typed = input.value.trim();
     if (isSaved && typed && typed !== value) save(typed);
-    done?.();
   };
   input.onblur = () => finish(true);
   input.onkeydown = (event) => {

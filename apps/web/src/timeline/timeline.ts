@@ -77,6 +77,8 @@ export function initTimeline(): void {
     { passive: false },
   );
   scroll.addEventListener("contextmenu", openMenu);
+  /* What was left out while typing. */
+  scroll.addEventListener("focusout", () => setTimeout(draw));
   acceptDrops(scroll);
   initSplitter();
 
@@ -94,8 +96,14 @@ export function initTimeline(): void {
   onThemeChange(draw);
 }
 
+/** A name being typed would lose its field when everything is drawn again. */
+function isTypingName(): boolean {
+  const { activeElement } = document;
+  return activeElement instanceof HTMLInputElement && innerElement().contains(activeElement);
+}
+
 function draw(): void {
-  if (!isLoaded()) return;
+  if (!isLoaded() || isTypingName()) return;
   const { tracks, clips, duration } = editor.project;
   const scroll = scrollElement();
   const { scrollTop } = scroll;

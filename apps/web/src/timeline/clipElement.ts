@@ -1,6 +1,6 @@
 import type { Clip, Track } from "@cutroom/contracts/project";
 import { seek } from "../editor/playback.ts";
-import { beginDrag, change, endDrag } from "../editor/project.ts";
+import { change } from "../editor/project.ts";
 import { selectClips, selectInScene } from "../editor/selection.ts";
 import { clipEnd, editor, findAsset, findClip, hasSound } from "../editor/state.ts";
 import { h } from "../lib/dom.ts";
@@ -110,12 +110,9 @@ function openMenu(event: MouseEvent, clip: Clip): void {
 function renameClip({ id, name }: Clip): void {
   const words = parts.get(id)?.name;
   if (!words) return;
-  /* An agent's change would draw over the field. */
-  beginDrag();
   editInPlace(words, {
     value: name,
     save: (typed) => change({ op: "updateClip", id, patch: { name: typed } }, { label: "Rename" }),
-    done: endDrag,
   });
 }
 

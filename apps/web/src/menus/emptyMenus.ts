@@ -3,7 +3,7 @@ import type { Marker, Note, Track } from "@cutroom/contracts/project";
 import { addClip, NEW_SHAPE, NEW_TEXT, run } from "../editor/actions.ts";
 import { openNoteForm } from "../editor/noteForm.ts";
 import { pause, seek } from "../editor/playback.ts";
-import { applyOperations, beginDrag, change, endDrag } from "../editor/project.ts";
+import { applyOperations, change } from "../editor/project.ts";
 import { selectClips } from "../editor/selection.ts";
 import { clipEnd, editor, SAME_TIME } from "../editor/state.ts";
 import { editInPlace } from "../lib/editInPlace.ts";
@@ -71,12 +71,9 @@ function closeGapItem({ id }: Track, time: number): MenuEntry {
 export function openMarkerMenu(event: MouseEvent, marker: Marker, words: HTMLElement): void {
   const others = () => editor.project.markers.filter((other) => other !== marker);
   const rename = () => {
-    /* An agent's change would draw over the field. */
-    beginDrag();
     editInPlace(words, {
       value: marker.label,
       save: (label) => setMarkers([...others(), { ...marker, label }], "Rename marker"),
-      done: endDrag,
     });
   };
   openMenuAt(event, [
