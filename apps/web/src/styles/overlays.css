@@ -9,6 +9,7 @@
   box-shadow: 0 12px 36px var(--float-shadow);
   padding: 14px;
   width: 330px;
+  overflow: auto;
 }
 
 #popover h2 {
@@ -22,20 +23,36 @@
   line-height: 1.5;
 }
 
-#popover code,
-#popover pre {
-  display: block;
-  background: var(--well);
-  border-radius: 6px;
-  padding: 9px;
-  font:
-    11px/1.5 ui-monospace,
-    Menlo,
-    monospace;
-  user-select: all;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  margin: 0 0 10px;
+.primary.full {
+  width: 100%;
+}
+
+.copy-more {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.link {
+  color: var(--dim);
+}
+
+.link:hover {
+  color: var(--ink);
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 16px;
+  color: var(--dim);
+}
+
+.keys kbd {
+  font: inherit;
+  color: var(--ink);
+  text-align: right;
 }
 
 #toast {

@@ -4,23 +4,15 @@ import { thumbnailUrl } from "../editor/state.ts";
 import { api, createProjectApi } from "../lib/api.ts";
 import { h, query } from "../lib/dom.ts";
 import { finishLoading } from "../lib/loading.ts";
-import { initPopover } from "../lib/popover.ts";
+import { initPopover, openPopover } from "../lib/popover.ts";
 import { createThemeButton } from "../lib/theme.ts";
-import { toastError } from "../lib/toast.ts";
+import { firstVideo } from "./firstVideo.ts";
+import { describeSize, shapePicker } from "./shapePicker.ts";
 
 const REFRESH_INTERVAL = 2500;
 
-const SIZES = [
-  ["1080x1920", "Reel, 1080 × 1920"],
-  ["1920x1080", "Landscape, 1920 × 1080"],
-  ["1080x1350", "Feed, 1080 × 1350"],
-  ["1080x1080", "Square, 1080 × 1080"],
-] as const;
-
-const FRAME_RATES = ["30", "24", "60"];
-
 export function startHome(): void {
-  const cards = h("div", { class: "cards" });
+  const content = h("div", { class: "home-content" });
   const home = query("#home");
   home.hidden = false;
   home.append(
@@ -32,50 +24,18 @@ export function startHome(): void {
       h("span", { class: "grow" }),
       createThemeButton(),
     ),
-    h(
-      "div",
-      { class: "home-content" },
-      h("div", { class: "home-title" }, h("h1", {}, "Videos"), newVideoForm()),
-      cards,
-    ),
+    content,
   );
   initPopover();
-  const refresh = createCardRefresher(cards);
+  const refresh = createRefresher(content);
   void refresh().finally(finishLoading);
   setInterval(refresh, REFRESH_INTERVAL);
 }
 
-function newVideoForm(): HTMLElement {
-  const name = h("input", { placeholder: "Name of the video", "aria-label": "Name" });
-  const size = h(
-    "select",
-    { "aria-label": "Size" },
-    SIZES.map(([value, label]) => h("option", { value }, label)),
-  );
-  const fps = h(
-    "select",
-    { "aria-label": "Frames per second" },
-    FRAME_RATES.map((value) => h("option", { value }, `${value} fps`)),
-  );
-  const create = async () => {
-    const [width, height] = size.value.split("x");
-    const title = name.value.trim() || "Untitled";
-    try {
-      const project = await api.createProject({ name: title, width, height, fps: fps.value });
-      location.href = `/p/${project.slug}`;
-    } catch (error) {
-      toastError(error);
-    }
-  };
-  name.onkeydown = ({ key }) => {
-    if (key === "Enter") void create();
-  };
-  const button = h("button", { class: "primary", onclick: () => void create() }, "New video");
-  return h("div", { class: "new" }, name, size, fps, button);
-}
-
-/** Redraws the cards only when something changed, so that they don't flicker. */
-function createCardRefresher(cards: HTMLElement): () => Promise<void> {
+/** Redraws only when something changed, so that nothing flickers. */
+function createRefresher(content: HTMLElement): () => Promise<void> {
+  const title = h("div", { class: "home-title" }, h("h1", {}, "Videos"), newVideoButton());
+  const cards = h("div", { class: "cards" });
   let shown: string | undefined;
   return async () => {
     const projects = await api.listProjects().catch(() => null);
@@ -83,20 +43,19 @@ function createCardRefresher(cards: HTMLElement): () => Promise<void> {
     if (!projects || signature === shown) return;
     shown = signature;
     if (!projects.length) {
-      cards.replaceChildren(noVideos());
+      content.replaceChildren(firstVideo());
       return;
     }
     cards.replaceChildren(...(await Promise.all(projects.map(projectCard))));
+    content.replaceChildren(title, cards);
   };
 }
 
-const noVideos = (): HTMLElement =>
-  h(
-    "div",
-    { class: "no-videos" },
-    h("b", {}, "No videos yet"),
-    h("span", { class: "dim" }, "Name one above, or ask your agent to start it."),
-  );
+function newVideoButton(): HTMLElement {
+  const button = h("button", { class: "primary" }, "New video");
+  button.onclick = () => openPopover(button, shapePicker());
+  return button;
+}
 
 async function projectCard(project: ProjectSummary): Promise<HTMLElement> {
   const cover = await findCover(project);
@@ -108,13 +67,10 @@ async function projectCard(project: ProjectSummary): Promise<HTMLElement> {
       "div",
       { class: "card-text" },
       h("div", {}, project.name),
-      h("div", { class: "dim" }, describeSize(project)),
+      h("div", { class: "dim" }, `${describeSize(project)}, ${project.duration.toFixed(1)} s`),
     ),
   );
 }
-
-const describeSize = ({ width, height, duration }: ProjectSummary): string =>
-  `${width} × ${height}, ${duration.toFixed(1)} s`;
 
 /** A picture of the first clip that has one. */
 async function findCover({ slug, clips }: ProjectSummary): Promise<string | null> {

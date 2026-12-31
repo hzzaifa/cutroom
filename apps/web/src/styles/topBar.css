@@ -5,8 +5,12 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 10px 0 16px;
+  padding: 0 10px;
   border-bottom: 1px solid var(--line);
+}
+
+#project-size {
+  margin-right: 4px;
 }
 
 .logo .mark {
@@ -27,7 +31,9 @@
   font-size: 13px;
   padding: 4px 6px;
   border-radius: 5px;
-  width: 190px;
+  field-sizing: content;
+  min-width: 60px;
+  max-width: 260px;
   text-overflow: ellipsis;
 }
 

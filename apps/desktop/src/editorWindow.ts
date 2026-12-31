@@ -36,5 +36,17 @@ export function showEditorWindow(url: string): void {
   });
   /* The page leaves room for the buttons of the window when it sees this. */
   window.webContents.setUserAgent(`${window.webContents.getUserAgent()} CutroomApp`);
+  followFullScreen(window);
   void window.loadURL(url);
+}
+
+/** Tells the page when the window has no buttons to leave room for. */
+function followFullScreen(window: BrowserWindow): void {
+  const tell = (isFullScreen: boolean) =>
+    void window.webContents.executeJavaScript(
+      `document.documentElement.classList.toggle("full-screen", ${isFullScreen})`,
+    );
+  window.on("enter-full-screen", () => tell(true));
+  window.on("leave-full-screen", () => tell(false));
+  window.webContents.on("dom-ready", () => tell(window.isFullScreen()));
 }

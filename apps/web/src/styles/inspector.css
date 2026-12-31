@@ -9,26 +9,73 @@
 }
 
 .section {
-  padding: 14px 16px;
+  padding: 12px 16px 16px;
   border-bottom: 1px solid var(--line);
 }
 
+.section.folded {
+  padding-bottom: 12px;
+}
+
+.section.folded .section-content {
+  display: none;
+}
+
 .section h3 {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   font-size: 12px;
   font-weight: 600;
   display: flex;
   align-items: center;
-  justify-content: space-between;
 }
 
-.section h3 button {
+.section.folded h3 {
+  margin-bottom: 0;
+}
+
+.section h3 button:not(.fold) {
   color: var(--dim);
   font-weight: 400;
 }
 
-.section h3 button:hover {
+.section h3 button:not(.fold):hover {
   color: var(--ink);
+}
+
+/* The whole row folds the section, and an arrow says so once the pointer is near. */
+.fold {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -6px 0;
+  padding: 6px 0;
+  text-align: left;
+}
+
+.fold::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin: 0 6px 3px;
+  border: solid var(--dim);
+  border-width: 0 1.4px 1.4px 0;
+  transform: rotate(45deg);
+  opacity: 0;
+}
+
+.fold:not(:only-child)::after {
+  margin-right: 10px;
+}
+
+.folded .fold::after {
+  transform: rotate(-45deg);
+}
+
+.section:hover .fold::after,
+.fold:focus-visible::after,
+.folded .fold::after {
+  opacity: 1;
 }
 
 .title {
@@ -64,60 +111,108 @@
 
 .grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 10px 8px;
+}
+
+.wide {
+  grid-column: 1/-1;
+}
+
+.labelled {
+  min-width: 0;
+}
+
+.labelled > label,
+.label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: var(--dim);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.label {
+  margin: 10px 0 6px;
+  color: var(--ink);
+}
+
+label.scrub {
+  cursor: ew-resize;
 }
 
 .field {
   display: flex;
   align-items: center;
-  background: var(--well);
+  background: var(--raise);
   border: 1px solid transparent;
   border-radius: 6px;
-  height: 28px;
-  min-width: 0;
+  height: 26px;
   position: relative;
 }
 
 .field:hover {
-  border-color: var(--line);
+  border-color: var(--float-line);
 }
 
 .field:focus-within {
   border-color: var(--accent);
 }
 
+.field.still {
+  background: none;
+  border-color: transparent;
+}
+
+.field.still input {
+  padding-left: 0;
+}
+
 .field > label {
-  padding-left: 8px;
-  color: var(--dim);
-  white-space: nowrap;
   flex: none;
+  width: 24px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--dim);
 }
 
-.field.scrub > label {
-  cursor: ew-resize;
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-}
-
-.field input,
-.field select {
+.field :is(input, select) {
   flex: 1;
   min-width: 0;
   width: 100%;
+  height: 100%;
   background: none;
   border: 0;
   outline: 0;
-  text-align: right;
-  padding: 0 8px;
+  padding: 0 7px;
   font-variant-numeric: tabular-nums;
-  height: 100%;
+}
+
+.field > label + input {
+  padding-left: 0;
 }
 
 .field select {
   appearance: none;
-  text-align-last: right;
+  padding-right: 20px;
+  text-overflow: ellipsis;
+}
+
+.field.choice::after {
+  content: "";
+  position: absolute;
+  right: 9px;
+  top: 8px;
+  width: 4px;
+  height: 4px;
+  border: solid var(--dim);
+  border-width: 0 1.4px 1.4px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
 }
 
 .field select option {
@@ -125,41 +220,49 @@
 }
 
 .field input[type="color"] {
-  width: 28px;
   flex: none;
-  padding: 5px;
-  margin-left: auto;
+  width: 16px;
+  height: 16px;
+  margin-left: 5px;
+  padding: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--ink) 18%, transparent);
 }
 
-.field input[type="color"] + input {
-  flex: 0 0 74px;
-  padding-left: 0;
+.field input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
 }
 
-.field.wide {
-  grid-column: 1/-1;
+.field input[type="color"]::-webkit-color-swatch {
+  border: 1px solid color-mix(in oklch, var(--ink) 18%, transparent);
+  border-radius: 4px;
 }
 
-.field textarea,
 .area {
+  display: block;
   width: 100%;
-  background: var(--well);
+  background: var(--raise);
   border: 1px solid transparent;
   border-radius: 6px;
-  padding: 7px 8px;
+  padding: 6px 7px;
   resize: vertical;
-  min-height: 56px;
+  min-height: 52px;
   outline: 0;
   line-height: 1.45;
+}
+
+.area:hover {
+  border-color: var(--float-line);
 }
 
 .area:focus {
   border-color: var(--accent);
 }
 
-.label {
-  color: var(--dim);
-  margin: 8px 0 4px;
+/* A pop-up is lighter than the panel, so its fields are darker instead. */
+#popover :is(.field, .area) {
+  background: var(--well);
 }
 
 .keyframe {
@@ -220,26 +323,8 @@
   text-overflow: ellipsis;
 }
 
-.keys {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 5px 12px;
-  color: var(--dim);
-}
-
-.keys b {
-  font-weight: 500;
-  color: var(--ink);
-}
-
-.spaced {
-  margin-top: 6px;
-}
 .title + .grid {
-  margin-top: 8px;
-}
-.area + .grid {
-  margin-top: 6px;
+  margin-top: 10px;
 }
 .file-path {
   user-select: text;

@@ -1,6 +1,7 @@
 /** The controls of the inspector. */
 import { startDrag } from "../editor/drag.ts";
 import { h, type Child } from "../lib/dom.ts";
+import { rememberedSet } from "../lib/rememberedSet.ts";
 import { roundTo } from "../lib/time.ts";
 
 /** Fields that show a value which changes with the playhead. They are updated in place. */
@@ -19,12 +20,54 @@ export const forgetFields = (): void => {
   refreshers = [];
 };
 
-export const section = (title: Child, ...content: Child[]): HTMLElement =>
-  h("section", { class: "section" }, title && h("h3", {}, title), content);
+const folded = rememberedSet("folded-sections");
+
+/** A click on the title folds the section away. It stays folded for every clip. */
+export function section(title: string | null, content: Child, action?: Child): HTMLElement {
+  if (!title) return h("section", { class: "section" }, content);
+  const fold = h("button", { class: "fold" }, title);
+  const element = h(
+    "section",
+    { class: "section" },
+    h("h3", {}, fold, action),
+    h("div", { class: "section-content" }, content),
+  );
+  const draw = () => {
+    element.classList.toggle("folded", folded.has(title));
+    fold.setAttribute("aria-expanded", String(!folded.has(title)));
+  };
+  fold.onclick = () => {
+    folded.set(title, !folded.has(title));
+    draw();
+  };
+  draw();
+  return element;
+}
 
 export const fieldGrid = (...content: Child[]): HTMLElement => h("div", { class: "grid" }, content);
 
-export const spaced = (content: Child): HTMLElement => h("div", { class: "spaced" }, content);
+interface FieldOptions {
+  className?: string;
+  isWide?: boolean;
+  /** Dragging the label changes the value. */
+  onLabelDrag?(event: PointerEvent): void;
+}
+
+/** A label of one letter stands in the field, a longer one above it. */
+export function field(
+  label: string,
+  content: Child[],
+  { className = "", isWide, onLabelDrag }: FieldOptions = {},
+): HTMLElement {
+  const name = h("label", { class: onLabelDrag ? "scrub" : "", onpointerdown: onLabelDrag }, label);
+  const isShort = label.length === 1;
+  return h(
+    "div",
+    { class: isWide ? "labelled wide" : "labelled" },
+    !isShort && name,
+    h("div", { class: `field ${className}`.trim() }, isShort && name, content),
+  );
+}
 
 export interface NumberFieldOptions {
   label: string;
@@ -34,6 +77,8 @@ export interface NumberFieldOptions {
   step?: number;
   min?: number;
   max?: number;
+  /** Written after the number, such as `%`. */
+  unit?: string;
   isWide?: boolean;
   /** Shown after the number. */
   extra?: Child;
@@ -45,23 +90,28 @@ const BIG_STEP = 10;
 
 /** A number to type, to step with the arrow keys, or to change by dragging its label. */
 export function numberField(options: NumberFieldOptions): HTMLElement {
-  const { label, title, get, set, step = 1, min = -1e6, max = 1e6, isWide, extra } = options;
+  const { label, title, get, set, step = 1, min = -1e6, max = 1e6 } = options;
+  const { unit = "", isWide, extra } = options;
   const input = h("input", { inputMode: "decimal", title, "aria-label": title ?? label });
 
+  const show = (value: number) => {
+    input.value = `${roundTo(value, 3)}${unit}`;
+  };
   const refresh = () => {
     if (document.activeElement === input) return;
     const value = get();
-    input.value = value == null ? "" : String(roundTo(value, 3));
+    if (value == null) input.value = "";
+    else show(value);
   };
   const commit = (value: number) => {
     const allowed = Math.min(max, Math.max(min, roundTo(value, 3)));
-    input.value = String(allowed);
+    show(allowed);
     set(allowed);
   };
   input.onchange = () => {
     const value = parseFloat(input.value);
     if (Number.isFinite(value)) commit(value);
-    else input.value = String(roundTo(get() ?? 0, 3));
+    else show(get() ?? 0);
   };
   input.onkeydown = (event) => {
     if (event.key === "Enter") input.blur();
@@ -85,13 +135,7 @@ export function numberField(options: NumberFieldOptions): HTMLElement {
   };
   refresh();
   onRefresh(refresh);
-  return h(
-    "div",
-    { class: `field scrub${isWide ? " wide" : ""}` },
-    h("label", { onpointerdown: startScrub }, label),
-    input,
-    extra,
-  );
+  return field(label, [input, extra], { isWide, onLabelDrag: startScrub });
 }
 
 type Option = string | [value: string, label: string];
@@ -119,7 +163,7 @@ export function selectField({ label, options, value, set, isWide }: SelectFieldO
       return h("option", { value: optionValue, selected: optionValue === value }, text);
     }),
   );
-  return h("div", { class: `field${isWide ? " wide" : ""}` }, h("label", {}, label), select);
+  return field(label, [select], { className: "choice", isWide });
 }
 
 /** Any CSS colour as #rrggbb, which is all a colour picker understands. */
@@ -151,7 +195,7 @@ export function colorField(label: string, value: string, set: (value: string) =>
       set(picker.value);
     },
   });
-  return h("div", { class: "field wide" }, h("label", {}, label), picker, text);
+  return field(label, [picker, text], { className: "color" });
 }
 
 /** Wait for a pause in typing, in milliseconds. */

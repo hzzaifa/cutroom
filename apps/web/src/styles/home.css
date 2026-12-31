@@ -26,8 +26,6 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px 24px;
   margin-bottom: 24px;
 }
 
@@ -36,40 +34,6 @@
   font-weight: 600;
   letter-spacing: -0.015em;
   margin: 0;
-}
-
-#home .new {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-#home .new input,
-#home .new select {
-  height: 32px;
-  background: var(--panel);
-  border: 1px solid var(--float-line);
-  border-radius: 8px;
-  padding: 0 10px;
-}
-
-#home .new select {
-  padding-right: 6px;
-}
-
-#home .new input {
-  width: 200px;
-}
-
-#home .new :is(input, select):focus-visible {
-  outline: 0;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-#home .new .primary {
-  height: 32px;
-  border-radius: 8px;
 }
 
 .cards {
@@ -105,17 +69,78 @@
   font-weight: 500;
 }
 
-.no-videos {
-  grid-column: 1 / -1;
+/* While there are no videos. */
+
+.first-video {
   display: grid;
   justify-items: center;
+  align-content: center;
+  min-height: calc(100vh - 210px);
+  text-align: center;
+}
+
+.first-video p {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.shapes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 4px;
-  padding: 72px 20px;
-  border: 1px dashed var(--float-line);
+}
+
+.first-video .shapes {
+  grid-template-columns: repeat(4, 148px);
+  gap: 8px;
+  margin: 32px 0 36px;
+}
+
+.shape {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 16px 8px 14px;
   border-radius: 12px;
 }
 
-.no-videos b {
+.shape:hover {
+  background: var(--raise);
+}
+
+.shape b {
   font-size: 13px;
   font-weight: 550;
+}
+
+.shape-picture {
+  height: 112px;
+  display: grid;
+  place-items: center;
+}
+
+.shape-picture i {
+  border-radius: 5px;
+  background: var(--control);
+  transition: background 0.12s;
+}
+
+.shape:is(:hover, :focus-visible) i {
+  background: var(--ink);
+}
+
+.or-agent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.or-agent .button {
+  color: var(--ink);
+}
+
+@media (max-width: 700px) {
+  .first-video .shapes {
+    grid-template-columns: repeat(2, 148px);
+  }
 }

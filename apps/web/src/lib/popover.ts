@@ -23,6 +23,7 @@ export function openPopover(anchor: Element, ...content: (Node | string)[]): voi
   element.style.right = isRightHalf ? `${Math.max(MARGIN, innerWidth - right)}px` : "";
   element.style.top = isLowerHalf ? "" : `${bottom + GAP}px`;
   element.style.bottom = isLowerHalf ? `${innerHeight - top + GAP}px` : "";
+  element.style.maxHeight = `${(isLowerHalf ? top : innerHeight - bottom) - GAP - MARGIN}px`;
   element.querySelector<HTMLElement>("input, textarea")?.focus();
 }
 

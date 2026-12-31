@@ -48,7 +48,7 @@ The editor opens at http://127.0.0.1:4747, and videos are kept in `projects/`.
 
 ### Connect an agent
 
-Click **Connect an agent** at the top of the editor. It shows the command for your setup, and the same thing as a block for agents that use a config file:
+Click **Connect an agent**, copy the message and paste it to your agent, which then sets itself up. You can also copy the command, or a block for agents that use a config file:
 
 ```json
 {

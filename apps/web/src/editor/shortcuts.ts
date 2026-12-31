@@ -3,6 +3,8 @@ import { deleteSelection, duplicateSelection, run, splitAtPlayhead, travel } fro
 import { openNoteForm } from "./noteForm.ts";
 import { pause, seek, togglePlayback } from "./playback.ts";
 import { selectClips, stepOut } from "./selection.ts";
+import { toggleSidePanels } from "./sidePanels.ts";
+import { openShortcutList } from "../topBar/shortcutList.ts";
 import { clipEnd, editor, frameLength, isLoaded } from "./state.ts";
 
 type Shortcut = (event: KeyboardEvent) => void;
@@ -46,12 +48,14 @@ const SHORTCUTS: Record<string, Shortcut> = {
   "=": () => emit("zoom", 1.25),
   "+": () => emit("zoom", 1.25),
   "-": () => emit("zoom", 0.8),
+  "?": openShortcutList,
 };
 
 /** With ⌘, or Ctrl. */
 const COMMAND_SHORTCUTS: Record<string, Shortcut> = {
   z: ({ shiftKey }) => travel(shiftKey ? "redo" : "undo"),
   d: run(duplicateSelection),
+  "\\": toggleSidePanels,
   a: () => selectClips(editor.project.clips.map(({ id }) => id)),
 };
 

@@ -2,6 +2,7 @@ import type { StylePatch } from "@cutroom/contracts/operations";
 import type { Reveal, TextStyle } from "@cutroom/contracts/project";
 import { changeLive } from "../editor/project.ts";
 import { editor } from "../editor/state.ts";
+import { h } from "../lib/dom.ts";
 import type { ClipEditor } from "./clipPane.ts";
 import {
   colorField,
@@ -38,8 +39,12 @@ export function textSection({ clip, current, set }: ClipEditor): HTMLElement {
 
   return section(
     "Text",
-    textArea("Text", clip.text ?? "", (text) => set({ text })),
     fieldGrid(
+      h(
+        "div",
+        { class: "wide" },
+        textArea("Text", clip.text ?? "", (text) => set({ text })),
+      ),
       selectField({
         label: "Font",
         options: listFonts(style),

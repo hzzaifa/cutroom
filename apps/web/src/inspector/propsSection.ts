@@ -3,7 +3,7 @@ import { changeLive } from "../editor/project.ts";
 import { editor } from "../editor/state.ts";
 import { h, type Child } from "../lib/dom.ts";
 import type { ClipEditor } from "./clipPane.ts";
-import { colorField, numberField, section, selectField, spaced, textArea } from "./fields.ts";
+import { colorField, fieldGrid, numberField, section, selectField, textArea } from "./fields.ts";
 
 /** What the scene lets a person change, with this clip's own values. */
 export function propsSection({ clip, current }: ClipEditor): Child {
@@ -20,32 +20,26 @@ export function propsSection({ clip, current }: ClipEditor): Child {
       );
     switch (type) {
       case "color":
-        return spaced(colorField(label, String(value), set));
+        return colorField(label, String(value), set);
       case "select":
-        return spaced(
-          selectField({
-            label,
-            options: options.map(String),
-            value: String(value),
-            set,
-            isWide: true,
-          }),
-        );
+        return selectField({ label, options: options.map(String), value: String(value), set });
       case "number":
-        return spaced(
-          numberField({
-            label,
-            get: () => Number(current().props?.[name] ?? definition.value),
-            set,
-            step: definition.step || 1,
-            min: definition.min,
-            max: definition.max,
-            isWide: true,
-          }),
-        );
+        return numberField({
+          label,
+          get: () => Number(current().props?.[name] ?? definition.value),
+          set,
+          step: definition.step || 1,
+          min: definition.min,
+          max: definition.max,
+        });
       default:
-        return [h("div", { class: "label" }, label), textArea(label, String(value), set)];
+        return h(
+          "div",
+          { class: "labelled wide" },
+          h("label", {}, label),
+          textArea(label, String(value), set),
+        );
     }
   };
-  return section("Content", definitions.map(field));
+  return section("Content", fieldGrid(definitions.map(field)));
 }

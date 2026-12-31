@@ -16,6 +16,10 @@ const PATHS = {
   sound: '<path d="M2.5 6v4H5l3 2.5v-9L5 6zM10.5 6a3 3 0 0 1 0 4M12.5 4.5a5.5 5.5 0 0 1 0 7"/>',
   mute: '<path d="M2.5 6v4H5l3 2.5v-9L5 6zM11 6.5l3 3M14 6.5l-3 3"/>',
   plug: '<path d="M6 2.5v3M10 2.5v3M4.5 5.5h7V8a3.5 3.5 0 0 1-7 0zM8 11.5V14"/>',
+  back: '<path d="M13 8H3.5M7.5 4l-4 4 4 4"/>',
+  panelLeft: '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6.5 3v10"/>',
+  panelRight: '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M9.5 3v10"/>',
+  help: '<circle cx="8" cy="8" r="5.8"/><path d="M6.4 6.5a1.7 1.7 0 1 1 2.4 1.6c-.5.2-.8.6-.8 1.1M8 11.2v.1"/>',
   theme:
     '<circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11a5.5 5.5 0 0 0 0-11z" fill="currentColor"/>',
   note: '<path d="M3 3h10v7.5H8L5 13v-2.5H3z"/>',

@@ -38,9 +38,9 @@ export function positionSection(editor: ClipEditor): HTMLElement {
     fieldGrid(
       animatedField("x", { label: "X" }),
       animatedField("y", { label: "Y" }),
-      animatedField("scale", { label: "Scale %", min: 0 }, PERCENT),
-      animatedField("rotation", { label: "Turn °" }),
-      animatedField("opacity", { label: "Opacity %", min: 0, max: 100 }, PERCENT),
+      animatedField("scale", { label: "Scale", unit: "%", min: 0 }, PERCENT),
+      animatedField("rotation", { label: "Turn", unit: "°" }),
+      animatedField("opacity", { label: "Opacity", unit: "%", min: 0, max: 100 }, PERCENT),
       selectField({
         label: "Blend",
         options: BLEND_MODES,

@@ -93,8 +93,12 @@ const titleSection = (clip: Clip, layer: DrawnLayer): HTMLElement =>
 function wordsSection({ style, edit, setStyle }: LayerEditor, text: string): HTMLElement {
   return section(
     "Text",
-    textArea("Text", text, (value) => edit({ text: value }, "text")),
     fieldGrid(
+      h(
+        "div",
+        { class: "wide" },
+        textArea("Text", text, (value) => edit({ text: value }, "text")),
+      ),
       sticky({
         label: "Size",
         min: 1,
@@ -164,6 +168,7 @@ function animationSection({ layer, setStyle }: LayerEditor): HTMLElement {
   ) =>
     numberField({
       label,
+      unit: "s",
       step: 0.02,
       min,
       get: () => times[index],

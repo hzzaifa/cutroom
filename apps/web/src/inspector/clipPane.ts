@@ -85,8 +85,7 @@ function timingSection(editor: ClipEditor): HTMLElement {
     onchange: () => set({ name: name.value }),
     onkeydown: blurOnEnter,
   });
-  return section(
-    null,
+  return section(null, [
     h(
       "div",
       { class: "title" },
@@ -95,19 +94,26 @@ function timingSection(editor: ClipEditor): HTMLElement {
       h("span", { class: "dim" }, clip.type),
     ),
     fieldGrid(
-      clipNumberField(editor, "start", 0, { label: "Start", step: 0.1, min: 0 }),
-      clipNumberField(editor, "dur", 0, { label: "Length", step: 0.1, min: 0.01 }),
+      clipNumberField(editor, "start", 0, { label: "Start", unit: "s", step: 0.1, min: 0 }),
+      clipNumberField(editor, "dur", 0, { label: "Length", unit: "s", step: 0.1, min: 0.01 }),
       playsSource(clip) && [
         clipNumberField(editor, "in", 0, {
           label: "Skip",
+          unit: "s",
           title: "Seconds skipped at the start",
           step: 0.1,
           min: 0,
         }),
-        clipNumberField(editor, "speed", 1, { label: "Speed", step: 0.05, min: 0.1, max: 10 }),
+        clipNumberField(editor, "speed", 1, {
+          label: "Speed",
+          unit: "×",
+          step: 0.05,
+          min: 0.1,
+          max: 10,
+        }),
       ],
     ),
-  );
+  ]);
 }
 
 const shapeSection = (editor: ClipEditor): HTMLElement =>
@@ -137,6 +143,7 @@ function transitionSection({ clip, current, set }: ClipEditor): HTMLElement {
     }),
     numberField({
       label: "Lasts",
+      unit: "s",
       title: `${label} length`,
       step: 0.05,
       min: 0.03,
@@ -156,7 +163,8 @@ function soundSection(editor: ClipEditor): HTMLElement {
     "Sound",
     fieldGrid(
       numberField({
-        label: "Volume %",
+        label: "Volume",
+        unit: "%",
         min: 0,
         max: 400,
         get: () => (current().volume ?? 1) * 100,
@@ -171,15 +179,15 @@ function soundSection(editor: ClipEditor): HTMLElement {
         value: clip.muted ? "1" : "",
         set: (value) => set({ muted: value ? true : null }),
       }),
-      clipNumberField(editor, "fadeIn", 0, { label: "Fade in", step: 0.05, min: 0 }),
-      clipNumberField(editor, "fadeOut", 0, { label: "Fade out", step: 0.05, min: 0 }),
+      clipNumberField(editor, "fadeIn", 0, { label: "Fade in", unit: "s", step: 0.05, min: 0 }),
+      clipNumberField(editor, "fadeOut", 0, { label: "Fade out", unit: "s", step: 0.05, min: 0 }),
     ),
   );
 }
 
 function layersSection(clip: Clip): HTMLElement {
   const openCode = () => void openCodeEditor(clip.src ?? "").catch(toastError);
-  return section(["Layers", h("button", { onclick: openCode }, "Edit code")], layerList(clip));
+  return section("Layers", layerList(clip), h("button", { onclick: openCode }, "Edit code"));
 }
 
 function filmSections({ clip, current }: ClipEditor): Child[] {
