@@ -5,8 +5,6 @@ import type { LayerHit } from "./hitTest.ts";
 import { drawOverlay } from "./overlay.ts";
 import { viewOf } from "./viewport.ts";
 
-const OUTLINE = "3px solid #2866f0";
-
 let finishTyping: (() => void) | null = null;
 
 /** Ends typing on the canvas, keeping what was typed. Returns false when nobody was typing. */
@@ -64,7 +62,7 @@ function typeInto(element: HTMLElement, { save, cancel }: TypingHandlers): void 
     listeners.abort();
     finishTyping = null;
     element.contentEditable = "false";
-    element.style.outline = element.style.outlineOffset = "";
+    element.style.outline = "";
     const text = element.innerText.replace(/\n$/, "");
     element.blur();
     window.focus();
@@ -74,8 +72,8 @@ function typeInto(element: HTMLElement, { save, cancel }: TypingHandlers): void 
   };
 
   element.contentEditable = "plaintext-only";
-  element.style.outline = OUTLINE;
-  element.style.outlineOffset = "8px";
+  /* The selection box already shows what is being typed into. */
+  element.style.outline = "none";
   if (ownerDocument !== document) page?.focus();
   element.focus();
   const range = ownerDocument.createRange();
@@ -85,6 +83,7 @@ function typeInto(element: HTMLElement, { save, cancel }: TypingHandlers): void 
   selection?.addRange(range);
 
   const { signal } = listeners;
+  element.addEventListener("input", drawOverlay, { signal });
   element.addEventListener("blur", () => finish(false), { signal });
   element.addEventListener(
     "keydown",

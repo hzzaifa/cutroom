@@ -57,8 +57,7 @@
 }
 
 .box.open {
-  border-style: dashed;
-  border-color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   border-width: 1px;
 }
 
