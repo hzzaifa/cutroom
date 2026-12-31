@@ -1,4 +1,5 @@
 import type { ServerEvent } from "@cutroom/contracts/events";
+import { finishLoading, stopLoading } from "../lib/loading.ts";
 import { toast, toastError } from "../lib/toast.ts";
 import { showAgentConnected, showAgentWorking } from "../topBar/agentButton.ts";
 import { receiveExportJob } from "../topBar/exportPopover.ts";
@@ -22,7 +23,12 @@ export function followServer(slug: string): void {
     handleEvent(event, slug);
   });
   source.addEventListener("error", () => {
-    if (isLost || !isLoaded()) return;
+    if (!isLoaded()) {
+      /* Closed means that the server refused. Otherwise the browser tries again. */
+      if (source.readyState === EventSource.CLOSED) stopLoading("This video isn't here any more.");
+      return;
+    }
+    if (isLost) return;
     isLost = true;
     toastError("Cutroom's server stopped. Your last saved change is safe.");
   });
@@ -32,6 +38,7 @@ function handleEvent(event: ServerEvent, slug: string): void {
   switch (event.type) {
     case "hello":
       acceptProject(event.project);
+      finishLoading();
       if (event.agent) showAgentConnected();
       break;
     case "change":

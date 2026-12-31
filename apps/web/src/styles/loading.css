@@ -1,0 +1,62 @@
+/* The logo, until the first content is there. Messages still show above it. */
+
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--panel);
+  transition: opacity 0.22s;
+}
+
+#loading.done {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#loading .mark {
+  width: 56px;
+  height: 56px;
+  animation: breathe 1.6s 0.8s ease-in-out infinite;
+}
+
+/* Going from one page to another is quick, so the logo waits and usually doesn't show at all. */
+.from-app #loading .mark {
+  animation:
+    appear 0.2s 0.35s backwards,
+    breathe 1.6s 0.8s ease-in-out infinite;
+}
+
+#loading p {
+  margin: 0;
+  font-size: 13px;
+}
+
+#loading .button {
+  display: grid;
+  place-items: center;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #loading,
+  #loading .mark {
+    transition: none;
+    animation: none;
+  }
+}

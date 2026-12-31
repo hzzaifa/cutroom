@@ -1,4 +1,5 @@
 /** Cutroom as one app: the window, the server that agents connect to, and the exports. */
+import path from "node:path";
 import { app, dialog } from "electron";
 import { startServer, type RunningServer } from "@cutroom/server/http/startServer";
 import { isRunning } from "@cutroom/server/isRunning";
@@ -56,6 +57,8 @@ async function main(): Promise<void> {
   app.on("window-all-closed", () => {});
   try {
     await app.whenReady();
+    /* The packaged app has its icon already. Without this, Electron's would show here. */
+    if (!app.isPackaged) app.dock?.setIcon(path.join(import.meta.dirname, "../resources/icon.png"));
     await start();
   } catch (error) {
     dialog.showErrorBox("Cutroom could not start", (error as Error).message);

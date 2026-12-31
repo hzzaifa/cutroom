@@ -5,6 +5,8 @@ import { expect, test } from "vitest";
 const styles = fs.readFileSync(path.join(import.meta.dirname, "../styles/themes.css"), "utf8");
 const picker = fs.readFileSync(path.join(import.meta.dirname, "theme.ts"), "utf8");
 
+const page = fs.readFileSync(path.join(import.meta.dirname, "../../index.html"), "utf8");
+
 const themes = new Map(
   [...styles.matchAll(/\[data-theme="(\w+)"\] \{([^}]*)\}/g)].map(([, name, body = ""]) => [
     name,
@@ -27,4 +29,10 @@ test("no theme forgets a colour", () => {
       name,
     ).toEqual([]);
   }
+});
+
+test("the page starts with the same themes that the picker falls back to", () => {
+  const [, light] = /SYSTEM_LIGHT: Theme = "(\w+)"/.exec(picker) ?? [];
+  const [, dark] = /SYSTEM_DARK: Theme = "(\w+)"/.exec(picker) ?? [];
+  expect(page).toContain(`isDark ? "${dark}" : "${light}"`);
 });

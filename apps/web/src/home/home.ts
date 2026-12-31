@@ -3,6 +3,7 @@ import { MARK_SVG } from "../brand/mark.ts";
 import { thumbnailUrl } from "../editor/state.ts";
 import { api, createProjectApi } from "../lib/api.ts";
 import { h, query } from "../lib/dom.ts";
+import { finishLoading } from "../lib/loading.ts";
 import { initPopover } from "../lib/popover.ts";
 import { createThemeButton } from "../lib/theme.ts";
 import { toastError } from "../lib/toast.ts";
@@ -40,7 +41,7 @@ export function startHome(): void {
   );
   initPopover();
   const refresh = createCardRefresher(cards);
-  void refresh();
+  void refresh().finally(finishLoading);
   setInterval(refresh, REFRESH_INTERVAL);
 }
 

@@ -4,10 +4,10 @@
   padding-left: 88px;
 }
 
-.desktop-app :is(#top, .home-bar) {
+.desktop-app :is(#top, .home-bar, #loading) {
   -webkit-app-region: drag;
 }
 
-.desktop-app #top :is(a, button, input) {
+.desktop-app :is(#top, #loading) :is(a, button, input) {
   -webkit-app-region: no-drag;
 }

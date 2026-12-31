@@ -4,10 +4,25 @@
     <meta charset="utf-8" />
     <title>Cutroom</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      /* Before anything is drawn, so that the page never shows in the wrong colours. */
+      {
+        const { classList, dataset } = document.documentElement;
+        const isDark = matchMedia("(prefers-color-scheme: dark)").matches;
+        dataset.theme = localStorage.getItem("theme") ?? (isDark ? "graphite" : "mist");
+        classList.toggle("from-app", document.referrer.startsWith(location.origin));
+      }
+    </script>
     <link rel="icon" href="/src/brand/icon.svg" />
     <link rel="stylesheet" href="/src/styles/index.css" />
   </head>
   <body>
+    <div id="loading">
+      <svg class="mark" viewBox="0 0 72 72" fill="currentColor" role="img" aria-label="Cutroom">
+        <path d="M18 0H72L42 34H0V18Z" />
+        <path d="M0 38H42L72 72H18L0 54Z" />
+      </svg>
+    </div>
     <div id="home" hidden></div>
     <div id="app" hidden>
       <header id="top">
