@@ -1,0 +1,10 @@
+{
+  "name": "cutroom",
+  "version": "0.1.0",
+  "description": "A video editor that you and an AI agent use together. Scenes are HTML; the timeline is yours.",
+  "type": "module",
+  "private": true,
+  "bin": { "cutroom": "bin/cutroom.mjs" },
+  "scripts": { "start": "node bin/cutroom.mjs", "test": "node test/run.mjs" },
+  "engines": { "node": ">=22" }
+}

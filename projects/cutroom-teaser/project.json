@@ -1,0 +1,136 @@
+{
+ "name": "Cutroom teaser",
+ "width": 1080,
+ "height": 1920,
+ "fps": 30,
+ "background": "#171614",
+ "duration": 12.5,
+ "tracks": [
+  {
+   "id": "t_2718a1",
+   "name": "Main",
+   "kind": "visual"
+  },
+  {
+   "id": "t_67762f",
+   "name": "Audio 1",
+   "kind": "audio"
+  },
+  {
+   "id": "t_5aa116",
+   "name": "Audio 2",
+   "kind": "audio"
+  }
+ ],
+ "clips": [
+  {
+   "id": "c_fc338b",
+   "type": "scene",
+   "name": "Hook",
+   "track": "t_2718a1",
+   "start": 0,
+   "dur": 2,
+   "src": "hook"
+  },
+  {
+   "id": "c_b58ead",
+   "type": "scene",
+   "name": "Code makes the picture",
+   "track": "t_2718a1",
+   "start": 2,
+   "dur": 3,
+   "src": "code"
+  },
+  {
+   "id": "c_324cd2",
+   "type": "scene",
+   "name": "You cut it",
+   "track": "t_2718a1",
+   "start": 5,
+   "dur": 3,
+   "src": "cut"
+  },
+  {
+   "id": "c_008a87",
+   "type": "scene",
+   "name": "Every frame",
+   "track": "t_2718a1",
+   "start": 8,
+   "dur": 2,
+   "src": "frames"
+  },
+  {
+   "id": "c_fe819c",
+   "type": "scene",
+   "name": "Sign-off",
+   "track": "t_2718a1",
+   "start": 10,
+   "dur": 2.5,
+   "src": "end"
+  },
+  {
+   "id": "c_5084e5",
+   "type": "audio",
+   "name": "Beat, 120 bpm",
+   "track": "t_67762f",
+   "start": 0,
+   "dur": 12.5,
+   "volume": 0.85,
+   "fadeOut": 0.5,
+   "asset": "m_73cf64"
+  },
+  {
+   "id": "c_6fc937",
+   "type": "audio",
+   "name": "Typing",
+   "track": "t_5aa116",
+   "start": 2,
+   "dur": 1.4,
+   "volume": 0.6,
+   "asset": "m_79789c"
+  }
+ ],
+ "assets": [
+  {
+   "id": "m_73cf64",
+   "kind": "audio",
+   "name": "beat.wav",
+   "file": "beat.wav",
+   "dur": 12.5,
+   "hasAudio": true,
+   "code": "\nconst env = (g, t, v, d) => { g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); };\nconst kick = (t, v = .85) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(44, t + .11); env(g, t, v, .34); o.connect(g).connect(out); o.start(t); o.stop(t + .36); };\nconst hiss = (t, v, d, f, type = \"highpass\") => { const n = noise(.5), b = ctx.createBiquadFilter(), g = ctx.createGain(); b.type = type; b.frequency.value = f; env(g, t, v, d); n.connect(b).connect(g).connect(out); n.start(t); n.stop(t + d + .02); };\nconst bass = (t, f, d) => { const o = ctx.createOscillator(), l = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = \"sawtooth\"; o.frequency.value = f; l.type = \"lowpass\"; l.Q.value = 7; l.frequency.setValueAtTime(900, t); l.frequency.exponentialRampToValueAtTime(130, t + d); env(g, t, .26, d); o.connect(l).connect(g).connect(out); o.start(t); o.stop(t + d + .02); };\nconst line = [55, 0, 55, 65.4, 0, 55, 82.4, 73.4];\nfor (let i = 0; i < 40; i++) { const t = i * .25, bar = t >= 2; if (t >= 10) break; if (i % 2 === 0) kick(t); if (bar && i % 4 === 2) hiss(t, .32, .16, 1700, \"bandpass\"); if (bar) hiss(t, i % 2 ? .13 : .06, .05, 8500); if (bar && line[i % 8]) bass(t, line[i % 8], .22); }\nkick(10, .95); hiss(10, .22, 1.4, 5000); for (const [k, f] of [110, 164.8, 220, 277.2].entries()) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = \"triangle\"; o.frequency.value = f; g.gain.setValueAtTime(0, 10); g.gain.linearRampToValueAtTime(.11, 10.03 + k * .03); g.gain.exponentialRampToValueAtTime(.0008, 12.4); o.connect(g).connect(out); o.start(10); o.stop(12.5); }"
+  },
+  {
+   "id": "m_79789c",
+   "kind": "audio",
+   "name": "keys.wav",
+   "file": "keys.wav",
+   "dur": 1.4,
+   "hasAudio": true,
+   "code": "for (let i = 0; i < 26; i++) { const t = .02 + i * .052 + random() * .012, n = noise(.05), b = ctx.createBiquadFilter(), g = ctx.createGain(); b.type = \"bandpass\"; b.frequency.value = 2400 + random() * 1800; b.Q.value = 2; g.gain.setValueAtTime(.5 + random() * .3, t); g.gain.exponentialRampToValueAtTime(.001, t + .03); n.connect(b).connect(g).connect(out); n.start(t); n.stop(t + .04); }"
+  }
+ ],
+ "notes": [],
+ "markers": [
+  {
+   "t": 0,
+   "label": "hook"
+  },
+  {
+   "t": 2,
+   "label": "code"
+  },
+  {
+   "t": 5,
+   "label": "cut"
+  },
+  {
+   "t": 8,
+   "label": "frames"
+  },
+  {
+   "t": 10,
+   "label": "end"
+  }
+ ]
+}

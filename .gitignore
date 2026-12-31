@@ -1,0 +1,6 @@
+projects/*
+!projects/cutroom-teaser
+projects/*/cache
+projects/*/renders
+node_modules
+.DS_Store

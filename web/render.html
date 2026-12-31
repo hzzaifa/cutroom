@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden;background:#000}</style></head><body><div id="root"></div>
+<script type="module">
+import { Player } from "/web/player.js";
+const Q = new URLSearchParams(location.search); let pl;
+/* set(project, only, snap): what to draw.  seek(t): resolves when the picture is right. */
+window.R = { async set(p, only = null, snap = "") { if (!pl || pl.snap !== snap) { document.getElementById("root").textContent = ""; pl = new Player(document.getElementById("root"), { mode: "render", snap }); } pl.only = only; pl.load(p); await pl.fonts; },
+  async seek(t) { await Promise.race([pl.seek(t), new Promise((_, no) => setTimeout(() => no(new Error("this frame took more than 30 s to draw")), 30000))]); },
+  problems() { return [...pl.nodes].flatMap(([id, n]) => (n.api?.errors?.() || []).map(m => ({ clip: id, message: m }))); },
+  layers(id) { return pl.nodes.get(id)?.api?.frame?.contentWindow?.__cr?.layers?.() || []; },
+  film(id) { return pl.nodes.get(id).api.frame.contentWindow.__film.info(); } };
+/* sound written as code: draws a Web Audio graph into a WAV */
+window.S = async (slug, code, dur) => { const sr = 48000, ctx = new OfflineAudioContext(2, Math.ceil(sr * dur), sr); let sd = 7; const random = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ sd >>> 15, sd | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const load = async n => ctx.decodeAudioData(await (await fetch(`/media/${slug}/${encodeURIComponent(n)}`)).arrayBuffer()), noise = (s = 1) => { const b = ctx.createBuffer(1, sr * s, sr), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1; const n = ctx.createBufferSource(); n.buffer = b; return n; };
+  await new (async () => {}).constructor("ctx", "dur", "out", "random", "load", "noise", code)(ctx, dur, ctx.destination, random, load, noise); const b = await ctx.startRendering(), L = b.getChannelData(0), Rr = b.getChannelData(1), n = L.length; let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(Rr[i])); if (!(pk > 1e-4)) throw new Error("the code ran but made no sound: connect nodes to `out` and start them"); const g = pk > 1 ? .98 / pk : 1;
+  const u = new Uint8Array(44 + n * 4), v = new DataView(u.buffer), w = (o, s) => [...s].forEach((c, i) => u[o + i] = c.charCodeAt(0)); w(0, "RIFF"); v.setUint32(4, 36 + n * 4, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 4, true); for (let i = 0; i < n; i++) { v.setInt16(44 + i * 4, L[i] * g * 32767, true); v.setInt16(46 + i * 4, Rr[i] * g * 32767, true); }
+  let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return { wav: btoa(s), peak: pk }; };
+window.READY = true;
+</script></body></html>
