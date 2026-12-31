@@ -1,4 +1,4 @@
-import { query } from "./dom.ts";
+import { h, query } from "./dom.ts";
 
 const MARGIN = 10;
 const GAP = 6;
@@ -12,7 +12,10 @@ export function closePopover(): void {
 }
 
 /** Opens next to an element, on the side with more room. */
-export function openPopover(anchor: Element, ...content: (Node | string)[]): void {
+export function openPopover(
+  anchor: Pick<Element, "getBoundingClientRect">,
+  ...content: (Node | string)[]
+): void {
   const element = popover();
   const { left, right, top, bottom } = anchor.getBoundingClientRect();
   const isRightHalf = left > innerWidth / 2;
@@ -25,6 +28,41 @@ export function openPopover(anchor: Element, ...content: (Node | string)[]): voi
   element.style.bottom = isLowerHalf ? `${innerHeight - top + GAP}px` : "";
   element.style.maxHeight = `${(isLowerHalf ? top : innerHeight - bottom) - GAP - MARGIN}px`;
   element.querySelector<HTMLElement>("input, textarea")?.focus();
+}
+
+export type MenuItem = [label: string, run: () => void] | "line";
+
+/** A menu at the pointer, or under a button. */
+export function openMenu(at: { x: number; y: number }, items: MenuItem[]): void {
+  const menu = h(
+    "div",
+    { class: "menu", role: "menu" },
+    items.map((item) => {
+      if (item === "line") return h("hr");
+      const [label, run] = item;
+      const onclick = () => {
+        closePopover();
+        run();
+      };
+      return h("button", { role: "menuitem", onclick }, label);
+    }),
+  );
+  menu.onkeydown = moveWithArrows;
+  openPopover({ getBoundingClientRect: () => new DOMRect(at.x, at.y) }, menu);
+  const element = popover();
+  Object.assign(element.style, { right: "", bottom: "", maxHeight: "" });
+  element.style.left = `${Math.min(at.x, innerWidth - element.offsetWidth - MARGIN)}px`;
+  element.style.top = `${Math.min(at.y, innerHeight - element.offsetHeight - MARGIN)}px`;
+  menu.querySelector("button")?.focus({ focusVisible: false } as FocusOptions);
+}
+
+function moveWithArrows(event: KeyboardEvent): void {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+  if (!step) return;
+  event.preventDefault();
+  const buttons = [...popover().querySelectorAll("button")];
+  const index = buttons.findIndex((button) => button === document.activeElement);
+  buttons.at((index + step) % buttons.length)?.focus();
 }
 
 /** A click outside and Escape close it, before anything else on the page sees them. */

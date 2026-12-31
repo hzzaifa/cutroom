@@ -1,5 +1,5 @@
 import path from "node:path";
-import { app } from "electron";
+import { app, shell } from "electron";
 import { readConfig, type ServerConfig } from "@cutroom/server/config";
 import { readSettings } from "./settings.ts";
 
@@ -15,7 +15,7 @@ export function useBundledTools(): void {
 
 /** From the repo it shares projects and settings with `bin/cutroom.mjs`. Installed, it has its own. */
 export function readAppConfig(): ServerConfig {
-  const config = readConfig();
+  const config = { ...readConfig(), moveToTrash: (file: string) => shell.trashItem(file) };
   const webDir = path.join(resourcesDir(), "web");
   if (!app.isPackaged) return { ...config, webDir };
   return {

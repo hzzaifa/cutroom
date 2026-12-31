@@ -50,6 +50,9 @@ function handleEvent(event: ServerEvent, slug: string): void {
     case "agent":
       showAgentConnected();
       break;
+    case "removed":
+      location.href = "/";
+      break;
     case "problem":
       toastError(event.message);
       break;

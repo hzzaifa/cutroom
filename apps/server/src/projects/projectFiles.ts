@@ -22,6 +22,12 @@ export function writeNewProject(dir: string, data: ProjectData): void {
   fs.writeFileSync(projectFile(dir), toJson(data));
 }
 
+/** Everything but the exports, and what can be made again. */
+export function copyProjectFiles(from: string, to: string): void {
+  const skipped = new Set(["renders", "cache"].map((folder) => path.join(from, folder)));
+  fs.cpSync(from, to, { recursive: true, filter: (file) => !skipped.has(file) });
+}
+
 export function readProject(dir: string): { data: ProjectData; scenes: SceneSources } {
   const data = JSON.parse(fs.readFileSync(projectFile(dir), "utf8")) as ProjectData;
   createFolders(dir);

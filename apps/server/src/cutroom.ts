@@ -14,6 +14,13 @@ export interface EditorState {
   layer: SelectedLayer | null;
 }
 
+export const noEditor = (): EditorState => ({
+  slug: null,
+  playhead: 0,
+  selection: [],
+  layer: null,
+});
+
 /** Everything the HTTP routes and the agent's tools work with. */
 export interface Cutroom {
   config: ServerConfig;
@@ -39,7 +46,7 @@ export function createCutroom(config: ServerConfig, launchBrowser: LaunchBrowser
     preview,
     exporter: new Exporter(store, launchBrowser, getBaseUrl),
     importer: new MediaImporter(store, (slug, film) => preview.inspectFilm(slug, film)),
-    editor: { slug: null, playhead: 0, selection: [], layer: null },
+    editor: noEditor(),
     agentSeenAt: 0,
   };
   return cutroom;

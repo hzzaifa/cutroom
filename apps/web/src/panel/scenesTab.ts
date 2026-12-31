@@ -29,7 +29,7 @@ function sceneItem(name: string): HTMLElement {
   const clip: ClipInput = { type: "scene", src: name };
   return panelItem({
     picture: first
-      ? itemImage(thumbnailUrl(slug, first, first.dur * 0.6, scenes[name]?.hash))
+      ? itemImage(thumbnailUrl(slug, first, first.dur * 0.6, { version: scenes[name]?.hash ?? "" }))
       : "html",
     name,
     details: uses.length ? `${uses.length} on the timeline` : "Not used",

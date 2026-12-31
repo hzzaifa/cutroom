@@ -12,9 +12,10 @@ import type {
   UiStateBody,
 } from "@cutroom/contracts/api";
 import type { ExportJob, ServerEvent } from "@cutroom/contracts/events";
+import { noEditor } from "../cutroom.ts";
 import { viewProject, type OpenProject } from "../projects/openProject.ts";
 import { readJson, requirePost, sendJson, type Exchange } from "./exchange.ts";
-import { notFound } from "./httpError.ts";
+import { HttpError, notFound } from "./httpError.ts";
 import { resolveInside } from "./sendFile.ts";
 
 type ProjectRoute = (exchange: Exchange, project: OpenProject) => Promise<void> | void;
@@ -111,11 +112,24 @@ const cancelExport: ProjectRoute = async ({ cutroom, request, response }) => {
   sendJson(response, {});
 };
 
-const revealExport: ProjectRoute = async ({ request, response }, { dir }) => {
-  const { name = "" } = await readJson<{ name?: string }>(request);
-  const file = resolveInside(path.join(dir, "renders"), name);
+/** An export, or the project's own folder when there is no name. */
+const reveal: ProjectRoute = async ({ request, response }, { dir }) => {
+  const { name } = await readJson<{ name?: string }>(request);
+  const file = name ? resolveInside(path.join(dir, "renders"), name) : dir;
   if (!fs.existsSync(file)) throw notFound("That file is gone.");
   showInFolder(file);
+  sendJson(response, {});
+};
+
+const duplicate: ProjectRoute = ({ cutroom, response }, { slug }) =>
+  sendJson(response, viewProject(cutroom.store.duplicate(slug)));
+
+const trash: ProjectRoute = async ({ cutroom, response }, { slug }) => {
+  if (cutroom.exporter.list(slug).some(({ state }) => state === "running")) {
+    throw new HttpError(409, "This video is being exported. Wait for that, or cancel it first.");
+  }
+  await cutroom.store.remove(slug, cutroom.config.moveToTrash);
+  if (cutroom.editor.slug === slug) cutroom.editor = noEditor();
   sendJson(response, {});
 };
 
@@ -141,7 +155,9 @@ const POST_ROUTES: Record<string, ProjectRoute> = {
   import: importPath,
   render: startExport,
   cancel: cancelExport,
-  reveal: revealExport,
+  reveal,
+  duplicate,
+  trash,
 };
 
 export function handleProjectRequest(

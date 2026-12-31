@@ -104,6 +104,7 @@ export const thumb: Route = async (exchange) => {
     readSegment(exchange, 1),
     readSegment(exchange, 2),
     Number(query.get("t")) || 0,
+    query.get("size") === "large" ? "large" : "small",
   );
   sendFile(exchange, file, { cache: "max-age=3600" });
 };

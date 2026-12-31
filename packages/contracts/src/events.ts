@@ -36,6 +36,8 @@ export type ServerEvent =
   | { type: "hello"; project: ProjectView; agent: boolean }
   | { type: "change"; by: Author; touched: string[]; label: string; project: ProjectView }
   | { type: "agent" }
+  /** The project was moved to the Trash. */
+  | { type: "removed" }
   | { type: "problem"; message: string }
   | { type: "render"; job: ExportJob }
   | { type: "show"; t?: number; clips?: string[]; play?: boolean }

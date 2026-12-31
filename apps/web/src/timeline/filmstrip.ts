@@ -56,7 +56,7 @@ function createTiles(clip: Clip, count: number, width: number): HTMLElement[] {
     const picture = Math.floor((index * pictures) / count);
     const progress = MOVING_TYPES.has(clip.type) ? (picture + 0.6) / pictures : 0.5;
     const time = skipped + progress * dur * speed;
-    const url = thumbnailUrl(editor.project.slug, clip, time, version);
+    const url = thumbnailUrl(editor.project.slug, clip, time, { version });
     const tile = h("b", { style: `width:${width}px` });
     const image = new Image();
     image.addEventListener("load", () => {

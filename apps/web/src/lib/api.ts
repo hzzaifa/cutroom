@@ -45,6 +45,9 @@ export function createProjectApi(slug: string) {
   return {
     eventsUrl: `${base}/events`,
     project: () => get<ProjectView>(base),
+    duplicate: () => post<ProjectView>(`${base}/duplicate`),
+    moveToTrash: () => post(`${base}/trash`),
+    showInFinder: () => post(`${base}/reveal`),
     apply: (body: OperationsBody) => post<OperationsAnswer>(`${base}/ops`, body),
     travel: (direction: "undo" | "redo") => post(`${base}/${direction}`),
     reportUiState: (body: UiStateBody) => post(`${base}/ui`, body),

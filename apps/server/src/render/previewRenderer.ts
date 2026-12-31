@@ -26,7 +26,10 @@ interface Lane {
 /** Thumbnails have a page of their own, so that they don't hold up an agent's screenshots. */
 type LaneName = "main" | "thumbnails";
 
-const THUMBNAIL_SIZE = 120;
+/** The longest side. Small ones are for the timeline, large ones for the start page. */
+const THUMBNAIL_SIZES = { small: 120, large: 640 };
+
+export type ThumbnailSize = keyof typeof THUMBNAIL_SIZES;
 
 /** Draws single frames of a project, from one browser that is kept warm. */
 export class PreviewRenderer {
@@ -118,13 +121,18 @@ export class PreviewRenderer {
     });
   }
 
-  /** A small picture of one clip by itself, for the timeline. Resolves with its file. */
-  async thumbnail(slug: string, clipId: string, sourceTime: number): Promise<string> {
+  /** A picture of one clip by itself. Resolves with its file. */
+  async thumbnail(
+    slug: string,
+    clipId: string,
+    sourceTime: number,
+    size: ThumbnailSize = "small",
+  ): Promise<string> {
     const openProject = this.store.get(slug);
     const clip = requireClip(openProject, clipId);
     const project = viewProject(openProject);
     const key = thumbnailKey(project, clip, sourceTime);
-    const file = path.join(openProject.dir, "cache", `th-${key}.jpg`);
+    const file = path.join(openProject.dir, "cache", `th-${size}-${key}.jpg`);
     if (fs.existsSync(file)) return file;
 
     return this.use("thumbnails", async (renderer) => {
@@ -136,7 +144,7 @@ export class PreviewRenderer {
         tracks: project.tracks.map((track) => ({ ...track, hidden: false })),
       });
       await renderer.seek(sourceTime);
-      const scale = THUMBNAIL_SIZE / Math.max(width, height);
+      const scale = Math.min(1, THUMBNAIL_SIZES[size] / Math.max(width, height));
       fs.writeFileSync(file, await renderer.screenshot({ quality: 70, scale }));
       return file;
     });

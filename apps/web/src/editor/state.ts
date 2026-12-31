@@ -80,8 +80,12 @@ export const snapToFrame = (time: number): number =>
 
 export const formatProjectTime = (time: number): string => formatTime(time, editor.project.fps);
 
-export const thumbnailUrl = (slug: string, clip: Clip, time: number, version = ""): string => {
-  const search = new URLSearchParams({ t: time.toFixed(1) });
-  if (version) search.set("k", version);
+export const thumbnailUrl = (
+  slug: string,
+  clip: Clip,
+  time: number,
+  options: { version?: string; size?: string } = {},
+): string => {
+  const search = new URLSearchParams({ t: time.toFixed(1), ...options });
   return `/thumb/${slug}/${clip.id}?${search}`;
 };

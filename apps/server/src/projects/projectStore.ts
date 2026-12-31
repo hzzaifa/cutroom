@@ -12,6 +12,7 @@ import {
   type SceneSources,
 } from "./openProject.ts";
 import {
+  copyProjectFiles,
   projectFile,
   readProject,
   saveProject,
@@ -58,7 +59,8 @@ export class ProjectStore {
   private readonly home: string;
   private readonly open = new Map<string, OpenProject>();
   private readonly listeners = new Set<EventListener>();
-  private readonly stopWatching: (() => void)[] = [];
+  /** By project. */
+  private readonly stopWatching = new Map<string, () => void>();
 
   constructor(home: string) {
     this.home = home;
@@ -96,6 +98,25 @@ export class ProjectStore {
     const slug = this.findFreeSlug(slugify(name));
     writeNewProject(this.dirOf(slug), data);
     return this.get(slug);
+  }
+
+  /** A copy with its own files and a history of its own. */
+  duplicate(slug: string): OpenProject {
+    const { dir, data } = this.get(slug);
+    const name = `${data.name} copy`;
+    const copy = this.findFreeSlug(slugify(name));
+    copyProjectFiles(dir, this.dirOf(copy));
+    writeNewProject(this.dirOf(copy), { ...data, name });
+    return this.get(copy);
+  }
+
+  /** Hands the project's folder to `discard`. Open editors leave it. */
+  async remove(slug: string, discard: (dir: string) => Promise<void>): Promise<void> {
+    const { dir } = this.get(slug);
+    /* First, or the watcher would report the files that go missing. */
+    this.forget(slug);
+    await discard(dir);
+    this.emit(slug, { type: "removed" });
   }
 
   get(slug: string): OpenProject {
@@ -172,8 +193,13 @@ export class ProjectStore {
   }
 
   close(): void {
-    for (const stop of this.stopWatching.splice(0)) stop();
-    this.open.clear();
+    for (const slug of [...this.open.keys()]) this.forget(slug);
+  }
+
+  private forget(slug: string): void {
+    this.stopWatching.get(slug)?.();
+    this.stopWatching.delete(slug);
+    this.open.delete(slug);
   }
 
   private dirOf(slug: string): string {
@@ -209,6 +235,6 @@ export class ProjectStore {
       },
       onProblem: (message) => this.emit(slug, { type: "problem", message }),
     });
-    this.stopWatching.push(stop);
+    this.stopWatching.set(slug, stop);
   }
 }

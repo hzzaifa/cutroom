@@ -43,10 +43,12 @@
 }
 
 .cover {
+  display: block;
   height: 200px;
+  padding: 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--stage) center / auto calc(100% - 28px) no-repeat;
+  background: var(--stage);
   transition: border-color 0.12s;
 }
 
@@ -54,19 +56,55 @@
   border-color: var(--faint);
 }
 
-.card-text {
-  padding: 10px 2px 0;
+.cover :is(img, .empty-frame, svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
-.card-text div {
+.empty-frame {
+  fill: var(--raise);
+}
+
+.card-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 0 0 2px;
+}
+
+.card-text > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.card-text div:first-child {
-  font-size: 13px;
-  font-weight: 500;
+input.card-name {
+  width: 100%;
+  margin: -2px -6px;
+  padding: 1px 5px;
+  background: var(--raise);
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  outline: 0;
+}
+
+.card .more {
+  opacity: 0;
+}
+
+.card:hover .more,
+.card .more:focus-visible {
+  opacity: 1;
 }
 
 /* While there are no videos. */

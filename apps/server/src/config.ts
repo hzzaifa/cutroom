@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { ConnectAnswer } from "@cutroom/contracts/api";
+import { moveToTrash } from "./projects/moveToTrash.ts";
 
 export const DEFAULT_PORT = 4747;
 
@@ -12,6 +13,7 @@ export interface ServerConfig {
   webDir: string;
   /** How an agent starts its connection to Cutroom. */
   connect: ConnectAnswer;
+  moveToTrash(file: string): Promise<void>;
 }
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
@@ -25,5 +27,6 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     projectsDir: env.CUTROOM_HOME || path.join(REPO_ROOT, "projects"),
     webDir: path.join(REPO_ROOT, "apps", "web", "dist"),
     connect: { command: "node", args: [LAUNCHER_PATH, "mcp"] },
+    moveToTrash,
   };
 }

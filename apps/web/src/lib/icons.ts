@@ -20,6 +20,7 @@ const PATHS = {
   panelLeft: '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6.5 3v10"/>',
   panelRight: '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M9.5 3v10"/>',
   help: '<circle cx="8" cy="8" r="5.8"/><path d="M6.4 6.5a1.7 1.7 0 1 1 2.4 1.6c-.5.2-.8.6-.8 1.1M8 11.2v.1"/>',
+  more: '<path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.2"/>',
   theme:
     '<circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11a5.5 5.5 0 0 0 0-11z" fill="currentColor"/>',
   note: '<path d="M3 3h10v7.5H8L5 13v-2.5H3z"/>',
