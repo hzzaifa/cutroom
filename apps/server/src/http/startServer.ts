@@ -14,6 +14,14 @@ export interface RunningServer {
   close(): void;
 }
 
+/** Only our own pages may show or load what we send, and files are only what they say they are. */
+const SAFETY_HEADERS = {
+  "content-security-policy": "frame-ancestors 'self'",
+  "x-frame-options": "SAMEORIGIN",
+  "cross-origin-resource-policy": "same-origin",
+  "x-content-type-options": "nosniff",
+};
+
 /** Starts Cutroom. It listens on this computer only. */
 export async function startServer(
   config: ServerConfig,
@@ -24,10 +32,11 @@ export async function startServer(
 
   const answer = async (request: http.IncomingMessage, response: http.ServerResponse) => {
     try {
-      guardRequest(request.headers, port);
+      for (const [name, value] of Object.entries(SAFETY_HEADERS)) response.setHeader(name, value);
+      const { project: site } = guardRequest(request.headers, port);
       const { pathname, searchParams: query } = new URL(request.url ?? "/", "http://localhost");
       const segments = pathname.split("/").slice(1).map(decodeURIComponent);
-      await handleRequest({ cutroom, request, response, segments, query });
+      await handleRequest({ cutroom, request, response, site, segments, query });
     } catch (error) {
       if (response.headersSent) response.destroy();
       else {

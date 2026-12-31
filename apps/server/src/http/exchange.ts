@@ -9,6 +9,8 @@ export interface Exchange {
   cutroom: Cutroom;
   request: IncomingMessage;
   response: ServerResponse;
+  /** The project whose own address was asked for. Null at the main address. */
+  site: string | null;
   /** The parts of the path, decoded. */
   segments: string[];
   query: URLSearchParams;
@@ -49,6 +51,12 @@ export async function readJson<Body>(request: IncomingMessage): Promise<Body> {
   } catch {
     throw new HttpError(400, "bad JSON");
   }
+}
+
+/** Sends the browser to another address of ours. */
+export function redirect(response: ServerResponse, url: string): void {
+  response.writeHead(302, { location: url, "cache-control": "no-store" });
+  response.end();
 }
 
 export function requirePost(request: IncomingMessage): void {

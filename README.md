@@ -80,7 +80,7 @@ A scene has no clock of its own. The editor tells it which moment to draw, so it
 <details>
 <summary><b>Opening a page as a film</b></summary>
 
-A page can be a film when it draws any frame on request. With `?render=0,1,2` in its address, it draws each of those frames to a canvas, calls `toBlob`, and posts the result to `/frame/N`. A global `FILM = { width, height, fps, frames }` gives its size, and `T` or `at` its named moments. Paste the path of the page under **Media**.
+A page can be a film when it draws any frame on request. With `?render=0,1,2` in its address, it draws each of those frames to a canvas, calls `toBlob`, and posts the result to `/frame/N`. A global `FILM = { width, height, fps, frames }` gives its size, and `T` or `at` its named moments. Ask your agent to import the page by its path.
 
 </details>
 
@@ -101,7 +101,11 @@ A page can be a film when it draws any frame on request. With `?render=0,1,2` in
 
 ### Safety
 
-Cutroom only answers your own computer, and refuses requests from other websites. Scenes are code: they run in your browser with the same access as any web page, so open projects from people you trust.
+Cutroom only answers your own computer, and refuses requests from other websites.
+
+Scenes are code, and they run as soon as a project shows up on the start page. Each project gets an address of its own, such as `my-video.localhost`, so the browser keeps its scenes away from your files, your other projects and the agent's tools. A scene can still change its own project, and use the internet like any web page: it could send away what is in that project.
+
+Found a hole? [SECURITY.md](SECURITY.md) says how to report it.
 
 ## Contributing
 

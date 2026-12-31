@@ -39,4 +39,5 @@ export const slugify = (name: string): string =>
     .replace(/^-|-$/g, "")
     .slice(0, 48) || "untitled";
 
-export const isSlug = (text: string): boolean => /^[a-z0-9][a-z0-9-]*$/.test(text);
+/** Also the first part of the project's address, which can't be longer. */
+export const isSlug = (text: string): boolean => /^[a-z0-9][a-z0-9-]{0,62}$/.test(text);

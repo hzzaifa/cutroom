@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { ProjectData } from "@cutroom/contracts/project";
+import { checkProjectData, checkSceneNames } from "./checkProjectData.ts";
 import type { OpenProject, SceneSources } from "./openProject.ts";
 import { createId } from "./values.ts";
 
@@ -23,18 +24,26 @@ const MAX_AUTOMATIC = 20;
 
 const folderOf = ({ dir }: Pick<OpenProject, "dir">): string => path.join(dir, "versions");
 
-const fileOf = (project: Pick<OpenProject, "dir">, { at, id }: Version): string =>
-  path.join(folderOf(project), `${at}-${id}.json`);
+/** With the file it is in. What a version says about itself may not lead to another one. */
+interface FoundVersion extends Version {
+  file: string;
+}
 
 /** Newest first. */
-export function listVersions(project: Pick<OpenProject, "dir">): Version[] {
+export const listVersions = (project: Pick<OpenProject, "dir">): Version[] =>
+  findVersions(project).map(({ id, name, at, automatic }) => ({ id, name, at, automatic }));
+
+function findVersions(project: Pick<OpenProject, "dir">): FoundVersion[] {
   const folder = folderOf(project);
   if (!fs.existsSync(folder)) return [];
   return fs
     .readdirSync(folder)
     .filter((file) => file.endsWith(".json"))
-    .map((file) => readVersion(path.join(folder, file)))
-    .map(({ id, name, at, automatic }) => ({ id, name, at, automatic }))
+    .map((name) => {
+      const file = path.join(folder, name);
+      const { id, name: title, at, automatic } = readVersion(file);
+      return { id, name: title, at, automatic, file };
+    })
     .toSorted((a, b) => b.at - a.at);
 }
 
@@ -45,16 +54,22 @@ export function saveVersion(project: OpenProject, name: string, automatic?: bool
   const version: Version = { id: createId("v"), name, at: Date.now(), automatic };
   fs.mkdirSync(folderOf(project), { recursive: true });
   const { data, scenes } = project;
-  fs.writeFileSync(fileOf(project, version), JSON.stringify({ ...version, data, scenes }));
-  const old = listVersions(project).filter((other) => other.automatic);
-  for (const extra of old.slice(MAX_AUTOMATIC)) fs.rmSync(fileOf(project, extra));
+  const file = path.join(folderOf(project), `${version.at}-${version.id}.json`);
+  fs.writeFileSync(file, JSON.stringify({ ...version, data, scenes }));
+  const old = findVersions(project).filter((other) => other.automatic);
+  for (const extra of old.slice(MAX_AUTOMATIC)) fs.rmSync(extra.file);
   return version;
 }
 
 export function loadVersion(project: OpenProject, wanted: string): SavedVersion {
-  const versions = listVersions(project);
+  const versions = findVersions(project);
   const version = versions.find(({ id, name }) => id === wanted || name === wanted);
-  if (version) return readVersion(fileOf(project, version));
+  if (version) {
+    const saved = readVersion(version.file);
+    checkProjectData(saved.data);
+    checkSceneNames(saved.scenes);
+    return saved;
+  }
   const names = versions.map(({ id, name }) => `${id} (${name})`).join(", ") || "none";
   throw new Error(`No version "${wanted}". There are: ${names}.`);
 }

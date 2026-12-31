@@ -43,6 +43,16 @@ export interface ExportBody {
   to?: number;
 }
 
+/** What the editor remembers about how it looks. */
+export const PREFERENCES = ["theme", "hidden-panels", "folded-sections"] as const;
+export type Preference = (typeof PREFERENCES)[number];
+
+export interface PreferenceBody {
+  name: Preference;
+  /** Null forgets it. */
+  value: string | null;
+}
+
 export interface ImportAnswer {
   asset?: Asset;
   film?: Asset;

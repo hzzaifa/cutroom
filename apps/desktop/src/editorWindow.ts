@@ -25,19 +25,30 @@ export function showEditorWindow(url: string): void {
     editorWindow = null;
   });
 
-  const isOurs = (target: string) => new URL(target).origin === new URL(url).origin;
   window.webContents.on("will-navigate", (event) => {
-    if (!isOurs(event.url)) event.preventDefault();
+    if (!isOurs(event.url, url)) event.preventDefault();
   });
   /* Finished videos open in the browser, which can play them. */
   window.webContents.setWindowOpenHandler(({ url: target }) => {
-    if (isOurs(target)) void shell.openExternal(target);
+    /* At the main address, because not every browser knows the projects' own. */
+    const { pathname } = new URL(target);
+    if (isOurs(target, url) && pathname.startsWith("/renders/")) {
+      void shell.openExternal(new URL(pathname, url).href);
+    }
     return { action: "deny" };
   });
   /* The page leaves room for the buttons of the window when it sees this. */
   window.webContents.setUserAgent(`${window.webContents.getUserAgent()} CutroomApp`);
   followFullScreen(window);
   void window.loadURL(url);
+}
+
+/** The main address, or a project's own: see the server's `http/sites.ts`. */
+function isOurs(target: string, mainUrl: string): boolean {
+  const { protocol, hostname, port } = new URL(target);
+  const main = new URL(mainUrl);
+  const isKnown = hostname === main.hostname || hostname.endsWith(".localhost");
+  return protocol === main.protocol && port === main.port && isKnown;
 }
 
 /** Tells the page when the window has no buttons to leave room for. */

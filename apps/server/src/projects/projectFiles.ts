@@ -2,6 +2,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { ProjectData } from "@cutroom/contracts/project";
+import { refuseLinksOut } from "../resolveInside.ts";
+import { checkProjectData } from "./checkProjectData.ts";
 import type { OpenProject, SceneSources } from "./openProject.ts";
 
 const FOLDERS = ["scenes", "media", "renders", "cache"];
@@ -29,7 +31,9 @@ export function copyProjectFiles(from: string, to: string): void {
 }
 
 export function readProject(dir: string): { data: ProjectData; scenes: SceneSources } {
+  refuseLinksOut(dir);
   const data = JSON.parse(fs.readFileSync(projectFile(dir), "utf8")) as ProjectData;
+  checkProjectData(data);
   createFolders(dir);
   const scenes: SceneSources = {};
   for (const name of listSceneNames(dir)) {
@@ -98,9 +102,7 @@ export function watchProject(project: OpenProject, edits: DiskEdits): () => void
     const json = fs.readFileSync(projectFile(dir), "utf8");
     if (json === project.savedJson || json === toJson(project.data)) return;
     const data = JSON.parse(json) as ProjectData;
-    if (!Array.isArray(data.clips) || !Array.isArray(data.tracks)) {
-      throw new Error("clips and tracks must be lists");
-    }
+    checkProjectData(data);
     edits.onProject(data);
   };
 

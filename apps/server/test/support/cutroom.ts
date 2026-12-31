@@ -46,6 +46,7 @@ export async function startTestCutroom(): Promise<TestCutroom> {
   const env = {
     ...process.env,
     CUTROOM_HOME: path.join(folder, "projects"),
+    CUTROOM_SETTINGS: path.join(folder, "settings"),
     CUTROOM_PORT: String(port),
   };
   const server = spawn(process.execPath, [LAUNCHER_PATH, "serve"], {

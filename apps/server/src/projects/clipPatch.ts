@@ -48,6 +48,11 @@ const FIELD_RULES: Record<Exclude<keyof Clip, "id" | "type">, FieldRule> = {
   fill: "any",
 };
 
+/** The fields that hold a plain number. */
+export const NUMBER_FIELDS = Object.entries(FIELD_RULES)
+  .filter(([, rule]) => Array.isArray(rule))
+  .map(([name]) => name);
+
 /** Agents send these along with the fields to change. They are not fields. */
 const IGNORED = new Set(["id", "type", "op", "ripple"]);
 

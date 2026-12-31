@@ -55,7 +55,7 @@ const renderer: RendererPage = {
 
   filmInfo(clip) {
     const film = requirePlayer().view(clip)?.frame?.contentWindow?.__cutroomFilm;
-    if (!film) throw new Error("film page did not load");
+    if (!film) throw new Error("the film page did not load");
     return film.info();
   },
 

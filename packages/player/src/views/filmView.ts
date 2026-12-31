@@ -30,7 +30,7 @@ export const createFilmView: CreateView = (context, clip, parent, maybeAsset) =>
   };
   const show = async (frameNumber: number) => {
     const film = frame.contentWindow?.__cutroomFilm;
-    if (!film) throw new Error("film page did not load");
+    if (!film) throw new Error("the film page did not load: import it again");
     paint(await film.seek(frameNumber));
   };
 

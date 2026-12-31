@@ -15,8 +15,8 @@ import type { ExportJob, ServerEvent } from "@cutroom/contracts/events";
 import { noEditor } from "../cutroom.ts";
 import { viewProject, type OpenProject } from "../projects/openProject.ts";
 import { readJson, requirePost, sendJson, type Exchange } from "./exchange.ts";
+import { resolveInside } from "../resolveInside.ts";
 import { HttpError, notFound } from "./httpError.ts";
-import { resolveInside } from "./sendFile.ts";
 
 type ProjectRoute = (exchange: Exchange, project: OpenProject) => Promise<void> | void;
 
@@ -98,17 +98,12 @@ const rememberUiState: ProjectRoute = async ({ cutroom, request, response }, { s
   sendJson(response, {});
 };
 
-const importPath: ProjectRoute = async ({ cutroom, request, response }, { slug }) => {
-  const { path: typedPath = "" } = await readJson<{ path?: string }>(request);
-  sendJson(response, await cutroom.importer.importPath(slug, typedPath, { by: "user" }));
-};
-
 const startExport: ProjectRoute = async ({ cutroom, request, response }, { slug }) =>
   sendJson(response, cutroom.exporter.start(slug, await readJson<ExportBody>(request)));
 
-const cancelExport: ProjectRoute = async ({ cutroom, request, response }) => {
+const cancelExport: ProjectRoute = async ({ cutroom, request, response }, { slug }) => {
   const { id = "" } = await readJson<{ id?: string }>(request);
-  cutroom.exporter.cancel(id);
+  cutroom.exporter.cancel(slug, id);
   sendJson(response, {});
 };
 
@@ -121,14 +116,19 @@ const reveal: ProjectRoute = async ({ request, response }, { dir }) => {
   sendJson(response, {});
 };
 
-const duplicate: ProjectRoute = ({ cutroom, response }, { slug }) =>
-  sendJson(response, viewProject(cutroom.store.duplicate(slug)));
+const duplicate: ProjectRoute = ({ cutroom, response }, { slug }) => {
+  const { dir } = cutroom.store.get(slug);
+  const copy = cutroom.store.duplicate(slug);
+  cutroom.filmFolders.copy(dir, copy.dir);
+  sendJson(response, viewProject(copy));
+};
 
-const trash: ProjectRoute = async ({ cutroom, response }, { slug }) => {
+const trash: ProjectRoute = async ({ cutroom, response }, { slug, dir }) => {
   if (cutroom.exporter.list(slug).some(({ state }) => state === "running")) {
     throw new HttpError(409, "This video is being exported. Wait for that, or cancel it first.");
   }
   await cutroom.store.remove(slug, cutroom.config.moveToTrash);
+  cutroom.filmFolders.forget(dir);
   if (cutroom.editor.slug === slug) cutroom.editor = noEditor();
   sendJson(response, {});
 };
@@ -152,13 +152,13 @@ const POST_ROUTES: Record<string, ProjectRoute> = {
   undo: travel("undo"),
   redo: travel("redo"),
   ui: rememberUiState,
-  import: importPath,
   render: startExport,
   cancel: cancelExport,
   reveal,
-  duplicate,
-  trash,
 };
+
+/** From the start page. A project's own page, and so its scenes, can't do these. */
+const MAIN_POST_ROUTES: Record<string, ProjectRoute> = { ...POST_ROUTES, duplicate, trash };
 
 export function handleProjectRequest(
   exchange: Exchange,
@@ -169,7 +169,7 @@ export function handleProjectRequest(
   const { request } = exchange;
   const get = request.method === "POST" ? undefined : GET_ROUTES[action];
   if (get) return get(exchange, project);
-  const post = POST_ROUTES[action];
+  const post = (exchange.site ? POST_ROUTES : MAIN_POST_ROUTES)[action];
   if (!post) throw notFound();
   requirePost(request);
   return post(exchange, project);

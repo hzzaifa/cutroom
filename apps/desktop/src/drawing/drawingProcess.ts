@@ -4,8 +4,10 @@
  * whatever the screen has, and that can only be chosen for a whole process.
  */
 import { app, BrowserWindow } from "electron";
+import { limitPermissions } from "../permissions.ts";
 import type { Message, Request } from "./messages.ts";
 
+const DRAWING_SESSION = "drawing";
 const DEVTOOLS_VERSION = "1.3";
 
 const windows = new Map<number, BrowserWindow>();
@@ -20,6 +22,7 @@ export async function runDrawingProcess(): Promise<void> {
   app.on("window-all-closed", () => {});
   process.on("disconnect", () => app.exit());
   await app.whenReady();
+  limitPermissions(DRAWING_SESSION);
   process.on("message", (request: Request) => void answer(request));
   send({ type: "ready" });
 }
@@ -55,7 +58,7 @@ async function openWindow(id: number): Promise<void> {
     webPreferences: {
       backgroundThrottling: false,
       autoplayPolicy: "no-user-gesture-required",
-      partition: "drawing",
+      partition: DRAWING_SESSION,
     },
   });
   windows.set(id, window);

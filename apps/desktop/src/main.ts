@@ -8,6 +8,7 @@ import { showEditorWindow } from "./editorWindow.ts";
 import { closeDrawingProcess, launchDrawingBrowser } from "./drawing/drawingBrowser.ts";
 import { runDrawingProcess } from "./drawing/drawingProcess.ts";
 import { DRAWING_FLAG } from "./drawing/messages.ts";
+import { limitPermissions } from "./permissions.ts";
 import { installMenu } from "./menu.ts";
 
 async function start(): Promise<void> {
@@ -57,6 +58,7 @@ async function main(): Promise<void> {
   app.on("window-all-closed", () => {});
   try {
     await app.whenReady();
+    limitPermissions();
     /* The packaged app has its icon already. Without this, Electron's would show here. */
     if (!app.isPackaged) app.dock?.setIcon(path.join(import.meta.dirname, "../resources/icon.png"));
     await start();

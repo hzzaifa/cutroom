@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Asset, Clip } from "@cutroom/contracts/project";
 import { hasValue, valueAt } from "@cutroom/player/keyframes";
+import { resolveInside } from "../resolveInside.ts";
 import { ffmpeg, runTool } from "./ffmpeg.ts";
 
 interface ProjectFolder {
@@ -10,7 +11,7 @@ interface ProjectFolder {
 }
 
 export const mediaFile = ({ dir }: ProjectFolder, asset: Asset): string =>
-  path.join(dir, "media", asset.file ?? "");
+  resolveInside(path.join(dir, "media"), asset.file ?? "");
 
 const inProgress = new Map<string, Promise<string>>();
 

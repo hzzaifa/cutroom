@@ -9,8 +9,10 @@
       {
         const { classList, dataset } = document.documentElement;
         const isDark = matchMedia("(prefers-color-scheme: dark)").matches;
-        dataset.theme = localStorage.getItem("theme") ?? (isDark ? "graphite" : "mist");
-        classList.toggle("from-app", document.referrer.startsWith(location.origin));
+        const { theme } = JSON.parse(document.querySelector("#preferences")?.textContent ?? "{}");
+        dataset.theme = theme ?? (isDark ? "graphite" : "mist");
+        const from = document.referrer && new URL(document.referrer).port;
+        classList.toggle("from-app", from === location.port);
       }
     </script>
     <link rel="icon" href="/src/brand/icon.svg" />

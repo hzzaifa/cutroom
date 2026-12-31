@@ -2,9 +2,9 @@ import type {
   ConnectAnswer,
   CreateProjectBody,
   ExportBody,
-  ImportAnswer,
   OperationsAnswer,
   OperationsBody,
+  PreferenceBody,
   SceneSourceAnswer,
   UiStateBody,
 } from "@cutroom/contracts/api";
@@ -34,6 +34,7 @@ const post = <Answer = unknown>(path: string, body: unknown = {}): Promise<Answe
 export const api = {
   connect: () => get<ConnectAnswer>("/api/connect"),
   listProjects: () => get<ProjectSummary[]>("/api/projects"),
+  savePreference: (body: PreferenceBody) => post("/api/preferences", body),
   createProject: (body: CreateProjectBody) => post<ProjectView>("/api/projects", body),
 };
 
@@ -53,7 +54,6 @@ export function createProjectApi(slug: string) {
     reportUiState: (body: UiStateBody) => post(`${base}/ui`, body),
     scene: (name: string) =>
       get<SceneSourceAnswer>(`${base}/scene?name=${encodeURIComponent(name)}`),
-    importPath: (path: string) => post<ImportAnswer>(`${base}/import`, { path }),
     upload: (file: File) =>
       request<Asset>(`${base}/upload?name=${encodeURIComponent(file.name)}`, {
         method: "POST",

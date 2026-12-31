@@ -2,6 +2,7 @@
 import { h } from "./dom.ts";
 import { icon } from "./icons.ts";
 import { openPopover } from "./popover.ts";
+import { readPreference, savePreference } from "./preferences.ts";
 
 const THEMES = [
   ["mist", "Mist"],
@@ -12,7 +13,6 @@ const THEMES = [
 
 type Theme = (typeof THEMES)[number][0];
 
-const STORAGE_KEY = "theme";
 /** Until someone chooses, the system decides between these two. */
 const SYSTEM_LIGHT: Theme = "mist";
 const SYSTEM_DARK: Theme = "graphite";
@@ -21,11 +21,11 @@ const prefersDark = matchMedia("(prefers-color-scheme: dark)");
 const listeners = new Set<() => void>();
 
 function chosenTheme(): Theme | undefined {
-  const stored = localStorage.getItem(STORAGE_KEY);
+  const stored = readPreference("theme");
   return THEMES.find(([theme]) => theme === stored)?.[0];
 }
 
-function applyTheme(): void {
+export function applyTheme(): void {
   document.documentElement.dataset.theme =
     chosenTheme() ?? (prefersDark.matches ? SYSTEM_DARK : SYSTEM_LIGHT);
   for (const listener of listeners) listener();
@@ -33,10 +33,6 @@ function applyTheme(): void {
 
 export function initTheme(): void {
   prefersDark.addEventListener("change", applyTheme);
-  /* Another window of the editor. */
-  addEventListener("storage", ({ key }) => {
-    if (key === STORAGE_KEY) applyTheme();
-  });
   applyTheme();
 }
 
@@ -46,8 +42,7 @@ export function onThemeChange(listener: () => void): void {
 }
 
 function choose(theme: Theme | undefined): void {
-  if (theme) localStorage.setItem(STORAGE_KEY, theme);
-  else localStorage.removeItem(STORAGE_KEY);
+  savePreference("theme", theme ?? null);
   applyTheme();
 }
 

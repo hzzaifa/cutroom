@@ -11,7 +11,7 @@ import type { ProjectStore } from "../projects/projectStore.ts";
 import { createId } from "../projects/values.ts";
 import { buildAudioMix, type TimeRange } from "./audioMix.ts";
 import { encodeGif, encodeMp4 } from "./encode.ts";
-import { RemoteRenderer } from "./rendererPage.ts";
+import { RemoteRenderer, type GetProjectUrl } from "./rendererPage.ts";
 
 const FORMATS = new Set<ExportFormat>(["mp4", "gif", "png"]);
 const MAX_BROWSERS = 6;
@@ -48,13 +48,13 @@ interface Export {
 export class Exporter {
   private readonly store: ProjectStore;
   private readonly launch: LaunchBrowser;
-  private readonly getBaseUrl: () => string;
+  private readonly getUrl: GetProjectUrl;
   private readonly exports = new Map<string, Export>();
 
-  constructor(store: ProjectStore, launch: LaunchBrowser, getBaseUrl: () => string) {
+  constructor(store: ProjectStore, launch: LaunchBrowser, getUrl: GetProjectUrl) {
     this.store = store;
     this.launch = launch;
-    this.getBaseUrl = getBaseUrl;
+    this.getUrl = getUrl;
   }
 
   start(slug: string, options: ExportBody = {}): ExportJob {
@@ -114,15 +114,17 @@ export class Exporter {
     return running.job;
   }
 
-  cancel(id: string): void {
+  cancel(slug: string, id: string): void {
     const running = this.exports.get(id);
-    if (running) running.isCancelled = true;
+    if (running?.job.slug === slug) running.isCancelled = true;
   }
 
   /** Only while the export runs. */
-  snapshot(id: string | null): ExportSnapshot | undefined {
+  snapshot(slug: string, id: string | null): ExportSnapshot | undefined {
     const running = this.exports.get(id ?? "");
-    return running?.job.state === "running" ? running.snapshot : undefined;
+    return running?.job.state === "running" && running.job.slug === slug
+      ? running.snapshot
+      : undefined;
   }
 
   private async run(running: Export): Promise<void> {
@@ -191,7 +193,7 @@ export class Exporter {
     const work = async () => {
       const browser = await this.launch();
       browsers.push(browser);
-      const renderer = await RemoteRenderer.open(browser, this.getBaseUrl());
+      const renderer = await RemoteRenderer.open(browser, this.getUrl);
       await renderer.load(project, null, job.id);
       while (nextFrame < job.total) {
         const first = nextFrame;

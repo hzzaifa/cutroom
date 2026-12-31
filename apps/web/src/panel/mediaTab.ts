@@ -4,13 +4,12 @@ import { addClip, run, uploadFiles } from "../editor/actions.ts";
 import { change } from "../editor/project.ts";
 import { editor } from "../editor/state.ts";
 import { h, type Child } from "../lib/dom.ts";
-import { toast, toastError } from "../lib/toast.ts";
 import { emptyState } from "./emptyState.ts";
 import { itemImage, panelItem } from "./panelItem.ts";
 
 const ACCEPTED_FILES = "video/*,audio/*,image/*,.woff2,.woff,.ttf,.otf";
 
-export function mediaTab(redraw: () => void): Child[] {
+export function mediaTab(): Child[] {
   const { assets } = editor.project;
   const picker = h("input", {
     type: "file",
@@ -26,45 +25,9 @@ export function mediaTab(redraw: () => void): Child[] {
       h("button", { class: "button", onclick: () => picker.click() }, "Import files"),
       picker,
     ),
-    pathField(redraw),
     assets.map(assetItem),
     !assets.length && emptyState("media", "Drop files here"),
   ];
-}
-
-function pathField(redraw: () => void): HTMLElement {
-  const field = h("input", {
-    class: "path",
-    placeholder: "Paste a file path",
-    "aria-label": "Path to a file",
-  });
-  const submit = async () => {
-    field.disabled = true;
-    toast("Importing…");
-    try {
-      toast(`Imported ${await importPath(field.value)}`);
-      field.value = "";
-    } catch (error) {
-      toastError(error);
-    }
-    field.disabled = false;
-    field.blur();
-    redraw();
-  };
-  field.onkeydown = ({ key }) => {
-    if (key === "Enter" && field.value.trim()) void submit();
-  };
-  return field;
-}
-
-/** Resolves with the name of what was imported. A film goes on the timeline with its sound. */
-async function importPath(path: string): Promise<string> {
-  const { asset, film, audio } = await editor.api.importPath(path);
-  if (!film) return asset?.name ?? path;
-  const start = editor.project.duration;
-  await addClip({ type: "film", asset: film.id, start });
-  if (audio) await addClip({ type: "audio", asset: audio.id, start });
-  return film.name;
 }
 
 function assetItem(asset: Asset): HTMLElement {

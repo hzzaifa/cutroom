@@ -22,6 +22,7 @@ export function readAppConfig(): ServerConfig {
   return {
     ...config,
     webDir,
+    settingsDir: process.env.CUTROOM_SETTINGS || app.getPath("userData"),
     projectsDir:
       process.env.CUTROOM_HOME ||
       readSettings().projectsDir ||

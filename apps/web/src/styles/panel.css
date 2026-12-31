@@ -124,15 +124,6 @@
   opacity: 0.45;
 }
 
-.path {
-  width: 100%;
-  background: var(--well);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 6px 8px;
-  margin: 6px 0;
-}
-
 .note {
   padding: 8px;
   border-radius: 7px;

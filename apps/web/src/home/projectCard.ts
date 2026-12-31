@@ -103,7 +103,7 @@ async function drawCover(project: ProjectSummary): Promise<HTMLElement> {
     .filter((clip) => clip.type !== "audio")
     .toSorted((a, b) => a.start - b.start)[0];
   if (!first) {
-    const frame = `<svg viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" rx="4%"/></svg>`;
+    const frame = `<svg viewBox="0 0 ${Number(width)} ${Number(height)}"><rect width="100%" height="100%" rx="4%"/></svg>`;
     return h("span", { class: "empty-frame", html: frame });
   }
   const src = thumbnailUrl(slug, first, first.dur * 0.6, { size: "large" });

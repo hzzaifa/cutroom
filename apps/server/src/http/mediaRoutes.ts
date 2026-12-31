@@ -7,8 +7,9 @@ import type { Asset } from "@cutroom/contracts/project";
 import { getAudio, getPeaks, getVideoStill, plateAt, plateFile } from "../media/derivedMedia.ts";
 import { findAsset, requireClip, type OpenProject } from "../projects/openProject.ts";
 import { readSegment, sendHtml, type Exchange, type Route } from "./exchange.ts";
-import { notFound } from "./httpError.ts";
-import { resolveInside, sendFile } from "./sendFile.ts";
+import { resolveInside } from "../resolveInside.ts";
+import { HttpError, notFound } from "./httpError.ts";
+import { sendFile } from "./sendFile.ts";
 
 const SCENE_RUNTIME = "/web/scene-runtime.js";
 const FILM_RUNTIME = "/web/film-runtime.js";
@@ -34,7 +35,7 @@ export const media: Route = (exchange) => {
 function sendScene(exchange: Exchange, clipId: string): void {
   const { cutroom, query, response } = exchange;
   const { slug, data, scenes } =
-    cutroom.exporter.snapshot(query.get("snap")) ?? openProject(exchange);
+    cutroom.exporter.snapshot(readSegment(exchange, 1), query.get("snap")) ?? openProject(exchange);
   const clip = data.clips.find(({ id }) => id === clipId);
   const source = scenes[clip?.src ?? ""];
   if (!clip || source === undefined) throw notFound("no such scene");
@@ -59,8 +60,11 @@ function sendScene(exchange: Exchange, clipId: string): void {
 
 /** /film/<project>/<film>/<path>: a page that lives elsewhere, with our clock added to it. */
 export const film: Route = (exchange) => {
-  const { asset } = openAsset(exchange);
+  const { project, asset } = openAsset(exchange);
   if (asset.kind !== "film" || !asset.root) throw notFound("no such film");
+  if (!exchange.cutroom.filmFolders.allows(project.dir, asset.root)) {
+    throw new HttpError(403, "This film page was never imported on this computer.");
+  }
   const relative = exchange.segments.slice(3).join("/");
   const file = resolveInside(asset.root, relative);
   if (relative !== asset.page) return sendFile(exchange, file, { cache: "max-age=60" });
@@ -79,7 +83,9 @@ export const plate: Route = async (exchange) => {
   const { cutroom, query } = exchange;
   const clipId = readSegment(exchange, 2);
   const frame = Math.max(0, Number(query.get("f")) || 0);
-  const plates = cutroom.exporter.snapshot(query.get("snap"))?.plates.get(clipId);
+  const plates = cutroom.exporter
+    .snapshot(readSegment(exchange, 1), query.get("snap"))
+    ?.plates.get(clipId);
   const sourceTime = query.has("t") ? Math.max(0, Number(query.get("t")) || 0) : null;
   if (plates) {
     const wanted = sourceTime === null ? frame : plateAt(plates, sourceTime);
@@ -115,7 +121,11 @@ export const thumb: Route = async (exchange) => {
   sendFile(exchange, file, { cache: "max-age=3600" });
 };
 
+/** What we export, and no page that a shared project may have put next to it. */
+const EXPORTED = /\.(mp4|gif|png)$/;
+
 export const renders: Route = (exchange) => {
+  if (!EXPORTED.test(exchange.segments.at(-1) ?? "")) throw notFound();
   const folder = path.join(openProject(exchange).dir, "renders");
   sendFile(exchange, resolveInside(folder, exchange.segments.slice(2).join("/")));
 };

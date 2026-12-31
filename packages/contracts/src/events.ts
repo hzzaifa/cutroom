@@ -1,4 +1,5 @@
 /** Messages the server pushes to an open editor. */
+import type { Preference } from "./api.ts";
 import type { ProjectView } from "./project.ts";
 
 export type ExportFormat = "mp4" | "gif" | "png";
@@ -41,4 +42,5 @@ export type ServerEvent =
   | { type: "problem"; message: string }
   | { type: "render"; job: ExportJob }
   | { type: "show"; t?: number; clips?: string[]; play?: boolean }
-  | { type: "projects"; open: string };
+  | { type: "projects"; open: string }
+  | { type: "preference"; name: Preference; value: string | null };

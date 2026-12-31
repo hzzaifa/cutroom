@@ -4,6 +4,7 @@ import type { CreateProjectBody } from "@cutroom/contracts/api";
 import type { Author, ServerEvent } from "@cutroom/contracts/events";
 import type { Operation, OperationResults } from "@cutroom/contracts/operations";
 import type { ProjectData, ProjectSummary } from "@cutroom/contracts/project";
+import { checkProjectData } from "./checkProjectData.ts";
 import { applyOperation } from "./operations/index.ts";
 import {
   measureDuration,
@@ -78,11 +79,7 @@ export class ProjectStore {
     return fs
       .readdirSync(this.home)
       .filter((slug) => isSlug(slug) && fs.existsSync(projectFile(this.dirOf(slug))))
-      .map((slug) => {
-        const { name, width, height, fps, duration, clips } = this.get(slug).data;
-        const changed = fs.statSync(projectFile(this.dirOf(slug))).mtimeMs;
-        return { slug, name, width, height, fps, duration, clips: clips.length, changed };
-      })
+      .flatMap((slug) => this.summarize(slug) ?? [])
       .toSorted((a, b) => b.changed - a.changed);
   }
 
@@ -162,6 +159,7 @@ export class ProjectStore {
     let results: unknown[];
     try {
       results = operations.map((operation) => applyOperation({ project, touched }, operation));
+      checkProjectData(project.data);
       if (by === "agent") checkLocks(JSON.parse(before) as State, project);
     } catch (error) {
       restore(project, before);
@@ -234,6 +232,18 @@ export class ProjectStore {
 
   close(): void {
     for (const slug of [...this.open.keys()]) this.forget(slug);
+  }
+
+  /** Null when the project can't be opened, so that one bad project doesn't hide the others. */
+  private summarize(slug: string): ProjectSummary | null {
+    try {
+      const { name, width, height, fps, duration, clips } = this.get(slug).data;
+      const changed = fs.statSync(projectFile(this.dirOf(slug))).mtimeMs;
+      return { slug, name, width, height, fps, duration, clips: clips.length, changed };
+    } catch (error) {
+      console.warn(`${slug} can't be opened: ${(error as Error).message}`);
+      return null;
+    }
   }
 
   private keepBeforeAgent(project: OpenProject): void {

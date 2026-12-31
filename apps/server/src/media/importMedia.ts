@@ -6,6 +6,7 @@ import type { ImportAnswer } from "@cutroom/contracts/api";
 import type { Author } from "@cutroom/contracts/events";
 import type { Asset, AssetKind, FilmMark } from "@cutroom/contracts/project";
 import type { ProjectStore } from "../projects/projectStore.ts";
+import type { FilmFolders } from "./filmFolders.ts";
 import { IMPORTABLE, kindOfExtension } from "./fileKinds.ts";
 import { probe } from "./probe.ts";
 
@@ -38,14 +39,19 @@ interface PathOptions extends ImportOptions {
 
 export class MediaImporter {
   private readonly store: ProjectStore;
+  private readonly filmFolders: FilmFolders;
   private readonly inspectFilm: InspectFilm;
 
-  constructor(store: ProjectStore, inspectFilm: InspectFilm) {
+  constructor(store: ProjectStore, filmFolders: FilmFolders, inspectFilm: InspectFilm) {
     this.store = store;
+    this.filmFolders = filmFolders;
     this.inspectFilm = inspectFilm;
   }
 
-  /** Imports a path as a person would type it: a media file, or a film page. */
+  /**
+   * Imports a media file or a film page from anywhere on this computer. Only agents may ask for
+   * this: a scene could do anything that the editor can.
+   */
   async importPath(slug: string, typedPath: string, options: PathOptions): Promise<ImportAnswer> {
     const file = path.resolve(typedPath.trim().replace(/^~(?=\/)/, os.homedir()));
     if (!fs.existsSync(file)) throw new Error(`There is no file at ${file}`);
@@ -96,7 +102,9 @@ export class MediaImporter {
     }
     const name = path.basename(file, ".html");
     const page = path.relative(root, file);
-    const { assets } = this.store.get(slug).data;
+    const { dir, data } = this.store.get(slug);
+    const { assets } = data;
+    this.filmFolders.allow(dir, root);
     const existing = assets.find(
       (asset) => asset.kind === "film" && asset.root === root && asset.page === page,
     );

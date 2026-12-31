@@ -23,6 +23,7 @@ Dependencies point one way: `apps` use `packages`, and `player` and `scene` use 
 - **All changes to a project are operations** (`apps/server/src/projects/operations`). That is what makes undo, saving and live updates work for both sides.
 - **Editing a scene by hand changes only the characters it has to.** Never print the whole file again.
 - **The server only answers this computer.** `apps/server/src/http/requestGuard.ts` checks each request, and file paths go through `resolveInside`.
+- **Scenes are code from strangers.** Each project has its own address (`apps/server/src/http/sites.ts`), and a scene can do whatever that address allows. Never let it read a path, reach another project or call the agent's tools. Check what a project file says in `checkProjectData`.
 
 ## How the code is written
 

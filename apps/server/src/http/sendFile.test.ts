@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parseRange, resolveInside } from "./sendFile.ts";
+import { parseRange } from "./sendFile.ts";
 
 describe("parseRange", () => {
   test.each([
@@ -12,15 +12,5 @@ describe("parseRange", () => {
     ["bytes=100-", "invalid"],
   ])("%s", (header, expected) => {
     expect(parseRange(header, 100)).toEqual(expected);
-  });
-});
-
-describe("resolveInside", () => {
-  test("allows files in the folder", () => {
-    expect(resolveInside("/media", "a/b.png")).toBe("/media/a/b.png");
-  });
-
-  test.each(["../secret", "/etc/passwd", "a/../../media-2/b"])("refuses %s", (file) => {
-    expect(() => resolveInside("/media", file)).toThrow("outside the folder");
   });
 });

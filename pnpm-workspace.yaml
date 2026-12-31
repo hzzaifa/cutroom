@@ -9,6 +9,14 @@ catalog:
   vite: 8.4.6
   vitest: 5.1.2
 
+# Newer than what electron-builder asks for, because those have known holes. It only runs when the
+# desktop app is packaged. Remove these when electron-builder 27 is out.
+overrides:
+  minimatch@9: ^11.0.8
+  minimatch@10: ^11.0.8
+  semver@7.7.4: ^7.8.6
+  tar@7: ^8.2.3
+
 # The only packages that may run a script when they are installed. ffmpeg-static fetches ffmpeg,
 # and the build of the desktop app checks that it is the one we expect.
 onlyBuiltDependencies:

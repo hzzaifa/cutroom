@@ -11,7 +11,7 @@ import { hash } from "../projects/values.ts";
 import type { TextSample } from "./checkFilm.ts";
 import { drawContactSheet, layOutSheet, type SheetFrame } from "./contactSheet.ts";
 import { createQueue, type Queue } from "./queue.ts";
-import { RemoteRenderer } from "./rendererPage.ts";
+import { RemoteRenderer, type GetProjectUrl } from "./rendererPage.ts";
 
 export interface Picture {
   /** A JPEG. */
@@ -36,17 +36,17 @@ export type ThumbnailSize = keyof typeof THUMBNAIL_SIZES;
 export class PreviewRenderer {
   private readonly store: ProjectStore;
   private readonly launch: LaunchBrowser;
-  private readonly getBaseUrl: () => string;
+  private readonly getUrl: GetProjectUrl;
   private browser: Promise<Browser> | undefined;
   private readonly lanes: Record<LaneName, Lane> = {
     main: { queue: createQueue(), renderer: undefined },
     thumbnails: { queue: createQueue(), renderer: undefined },
   };
 
-  constructor(store: ProjectStore, launch: LaunchBrowser, getBaseUrl: () => string) {
+  constructor(store: ProjectStore, launch: LaunchBrowser, getUrl: GetProjectUrl) {
     this.store = store;
     this.launch = launch;
-    this.getBaseUrl = getBaseUrl;
+    this.getUrl = getUrl;
   }
 
   /** One frame, exactly as it will export. `size` is its longest side. */
@@ -209,7 +209,7 @@ export class PreviewRenderer {
 
   private getRenderer(lane: Lane, browser: Browser): Promise<RemoteRenderer> {
     if (!lane.renderer) {
-      const opening = RemoteRenderer.open(browser, this.getBaseUrl());
+      const opening = RemoteRenderer.open(browser, this.getUrl);
       lane.renderer = opening;
       opening.catch(() => {
         lane.renderer = undefined;

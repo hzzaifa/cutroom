@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { HttpError, notFound } from "./httpError.ts";
+import { notFound } from "./httpError.ts";
 import type { Exchange } from "./exchange.ts";
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -28,15 +28,6 @@ const CONTENT_TYPES: Record<string, string> = {
   mp3: "audio/mpeg",
   m4a: "audio/mp4",
 };
-
-/** A path from a request, held inside a folder. */
-export function resolveInside(root: string, relative: string): string {
-  const file = path.resolve(root, relative);
-  if (file !== root && !file.startsWith(root + path.sep)) {
-    throw new HttpError(403, "outside the folder");
-  }
-  return file;
-}
 
 export interface ByteRange {
   start: number;

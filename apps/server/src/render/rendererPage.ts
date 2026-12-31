@@ -6,24 +6,28 @@ import { BrowserPage, type Browser, type ScreenshotOptions } from "../browser/br
 
 const READY_INTERVAL = 30;
 
+export type GetProjectUrl = (slug: string) => string;
+
 type Method = keyof RendererPage;
 
 /** Calls the export page's `window.__cutroomRenderer` from outside the browser. */
 export class RemoteRenderer {
   private readonly page: BrowserPage;
+  private readonly getUrl: GetProjectUrl;
+  /** The project whose address the page is at. */
+  private slug: string | undefined;
 
-  private constructor(page: BrowserPage) {
+  private constructor(page: BrowserPage, getUrl: GetProjectUrl) {
     this.page = page;
+    this.getUrl = getUrl;
   }
 
-  static async open(browser: Browser, baseUrl: string): Promise<RemoteRenderer> {
-    const page = await BrowserPage.open(browser, 640, 640);
-    await page.goto(`${baseUrl}/render.html`);
-    while (!(await page.evaluate("Boolean(window.__cutroomRenderer)"))) await sleep(READY_INTERVAL);
-    return new RemoteRenderer(page);
+  static async open(browser: Browser, getUrl: GetProjectUrl): Promise<RemoteRenderer> {
+    return new RemoteRenderer(await BrowserPage.open(browser, 640, 640), getUrl);
   }
 
   async load(project: ProjectView, only: string[] | null = null, snapshot = ""): Promise<void> {
+    await this.goTo(project.slug);
     await this.page.resize(project.width, project.height);
     await this.call("load", project, only, snapshot);
   }
@@ -48,12 +52,28 @@ export class RemoteRenderer {
     return this.call("filmInfo", clip);
   }
 
-  synthesize(slug: string, code: string, dur: number): Promise<{ wav: string; peak: number }> {
+  async synthesize(
+    slug: string,
+    code: string,
+    dur: number,
+  ): Promise<{ wav: string; peak: number }> {
+    await this.goTo(slug);
     return this.call("synthesize", slug, code, dur);
   }
 
   screenshot(options: ScreenshotOptions): Promise<Buffer> {
     return this.page.screenshot(options);
+  }
+
+  /** Each project is drawn at its own address, where its scenes can't reach the others. */
+  private async goTo(slug: string): Promise<void> {
+    if (this.slug === slug) return;
+    this.slug = undefined;
+    await this.page.goto(`${this.getUrl(slug)}/render.html`);
+    while (!(await this.page.evaluate("Boolean(window.__cutroomRenderer)"))) {
+      await sleep(READY_INTERVAL);
+    }
+    this.slug = slug;
   }
 
   private call<Name extends Method>(

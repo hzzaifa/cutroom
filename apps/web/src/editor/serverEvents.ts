@@ -1,5 +1,7 @@
 import type { ServerEvent } from "@cutroom/contracts/events";
 import { finishLoading, stopLoading } from "../lib/loading.ts";
+import { acceptPreference } from "../lib/preferences.ts";
+import { applyTheme } from "../lib/theme.ts";
 import { toast, toastError } from "../lib/toast.ts";
 import { showAgentConnected, showAgentWorking } from "../topBar/agentButton.ts";
 import { receiveExportJob } from "../topBar/exportPopover.ts";
@@ -63,6 +65,10 @@ function handleEvent(event: ServerEvent, slug: string): void {
       if (event.t != null) seek(event.t);
       if (event.clips) selectClips(event.clips.filter((id) => findClip(id)));
       if (event.play) play();
+      break;
+    case "preference":
+      acceptPreference(event.name, event.value);
+      if (event.name === "theme") applyTheme();
       break;
     case "projects":
       if (event.open === slug) break;
