@@ -128,6 +128,31 @@
   white-space: nowrap;
 }
 
+div.marker {
+  pointer-events: auto;
+}
+
+/* Renaming. */
+input:is(.marker, .name) {
+  pointer-events: auto;
+  background: var(--raise);
+  color: var(--ink);
+  border: 0;
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+  border-radius: 3px;
+}
+
+input.marker {
+  width: 110px;
+}
+
+.clip input.name {
+  z-index: 3;
+  width: 100%;
+  min-width: 90px;
+}
+
 .track-row {
   display: flex;
   border-bottom: 1px solid var(--line);

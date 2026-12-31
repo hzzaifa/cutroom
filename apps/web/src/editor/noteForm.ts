@@ -5,7 +5,9 @@ import { applyOperations } from "./project.ts";
 import { editor, formatProjectTime, selectedClips } from "./state.ts";
 
 /** Asks what should change at this moment, and pins it there for the agent. */
-export function openNoteForm(anchor: Element = query("#timeline .note-button")): void {
+export function openNoteForm(
+  anchor: Pick<Element, "getBoundingClientRect"> = query("#timeline .note-button"),
+): void {
   const [clip] = selectedClips();
   const { time } = editor;
   const field = h("textarea", { class: "area", placeholder: "What should change here?" });

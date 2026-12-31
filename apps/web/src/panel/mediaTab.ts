@@ -1,6 +1,7 @@
 import type { ClipInput } from "@cutroom/contracts/operations";
 import type { Asset } from "@cutroom/contracts/project";
 import { addClip, run, uploadFiles } from "../editor/actions.ts";
+import { change } from "../editor/project.ts";
 import { editor } from "../editor/state.ts";
 import { h, type Child } from "../lib/dom.ts";
 import { toast, toastError } from "../lib/toast.ts";
@@ -67,7 +68,9 @@ async function importPath(path: string): Promise<string> {
 }
 
 function assetItem(asset: Asset): HTMLElement {
-  const { slug } = editor.project;
+  const { slug, clips } = editor.project;
+  /* A font may be used in any scene. */
+  const isUsed = asset.kind === "font" || clips.some((clip) => clip.asset === asset.id);
   const clip: ClipInput | null =
     asset.kind === "font" ? null : { type: asset.kind, asset: asset.id };
   return panelItem({
@@ -79,6 +82,12 @@ function assetItem(asset: Asset): HTMLElement {
     details: describeAsset(asset),
     clip,
     add: clip ? run(() => addClip(clip)) : undefined,
+    menu: [
+      !isUsed && [
+        "Delete",
+        () => change({ op: "deleteAsset", id: asset.id }, { label: "Delete media" }),
+      ],
+    ],
   });
 }
 

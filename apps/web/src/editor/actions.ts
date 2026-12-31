@@ -6,6 +6,15 @@ import { applyOperations } from "./project.ts";
 import { selectClips, selectInScene } from "./selection.ts";
 import { clipEnd, editor, findTrack, selectedClips } from "./state.ts";
 
+export const NEW_TEXT: ClipInput = { type: "text", text: "Your words", dur: 2.5 };
+export const NEW_SHAPE: ClipInput = {
+  type: "shape",
+  w: 400,
+  h: 400,
+  fill: "#ff6b3d",
+  dur: 2.5,
+};
+
 const idsOf = (clips: Clip[]): string[] => clips.map(({ id }) => id);
 
 export async function addClip(input: ClipInput): Promise<void> {
@@ -14,15 +23,15 @@ export async function addClip(input: ClipInput): Promise<void> {
   selectClips([added.id]);
 }
 
-/** Splits what is selected, or else the front clip under the playhead. */
-export async function splitAtPlayhead(): Promise<void> {
-  const { time, selection, project } = editor;
-  const isUnderPlayhead = (clip: Clip) => time > clip.start && time < clipEnd(clip);
+export const splitAtPlayhead = (): Promise<void> => splitAt(editor.time);
+
+/** Splits what is selected, or else the front clip at that time. */
+export async function splitAt(time: number): Promise<void> {
+  const { selection, project } = editor;
+  const isAtTime = (clip: Clip) => time > clip.start && time < clipEnd(clip);
   const clips = selection.size
-    ? selectedClips().filter(isUnderPlayhead)
-    : project.clips
-        .filter((clip) => isUnderPlayhead(clip) && !findTrack(clip.track)?.locked)
-        .slice(0, 1);
+    ? selectedClips().filter(isAtTime)
+    : project.clips.filter((clip) => isAtTime(clip) && !findTrack(clip.track)?.locked).slice(0, 1);
   if (!clips.length) {
     toast("Put the playhead inside a clip to split it.");
     return;
@@ -50,6 +59,11 @@ export async function duplicateSelection(): Promise<void> {
   const operations = selectedClips().map(({ id }) => ({ op: "duplicateClip" as const, id }));
   if (!operations.length) return;
   selectClips(idsOf(await applyOperations(operations, { label: "Duplicate" })));
+}
+
+export function nextLayerName(): string {
+  const layers = editor.project.tracks.filter(({ kind }) => kind === "visual");
+  return `Layer ${layers.length + 1}`;
 }
 
 export function travel(direction: "undo" | "redo"): void {

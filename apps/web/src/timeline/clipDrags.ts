@@ -1,7 +1,8 @@
 /** Moving and trimming clips on the timeline. */
 import type { ClipMove, ClipPatch } from "@cutroom/contracts/operations";
 import type { Clip } from "@cutroom/contracts/project";
-import { startDrag } from "../editor/drag.ts";
+import { isMenuPress, startDrag } from "../editor/drag.ts";
+import { nextLayerName } from "../editor/actions.ts";
 import { applyOperations } from "../editor/project.ts";
 import { selectClips, toggleClip } from "../editor/selection.ts";
 import {
@@ -22,7 +23,7 @@ const MAX_TIME = 1e5;
 const TRACK_THRESHOLD = 12;
 
 export function startClipDrag(event: PointerEvent, id: string): void {
-  if (event.button) return;
+  if (isMenuPress(event)) return;
   event.stopPropagation();
   const clip = requireClip(id);
   if (findTrack(clip.track)?.locked) {
@@ -163,9 +164,8 @@ async function moveClips(clips: Clip[], shift: number, destination: Destination)
   const options = { label: "Move", key: `move-${Date.now()}` };
   let track = destination.kind === "track" ? destination.id : undefined;
   if (destination.kind === "new") {
-    const number = editor.project.tracks.filter(({ kind }) => kind === "visual").length + 1;
     const [added] = await applyOperations(
-      [{ op: "addTrack", kind: "visual", index: 0, name: `Layer ${number}` }],
+      [{ op: "addTrack", kind: "visual", index: 0, name: nextLayerName() }],
       options,
     );
     track = added.id;

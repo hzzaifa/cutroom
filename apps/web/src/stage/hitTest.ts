@@ -48,3 +48,8 @@ export function clipAt(event: MouseEvent): Clip | null {
     clips.find(isHit) ?? clips.findLast(({ type }) => type === "scene" || type === "film") ?? null
   );
 }
+
+export const hasOwnText = (element: Element): boolean =>
+  [...element.childNodes].some(
+    (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+  );

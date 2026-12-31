@@ -1,4 +1,4 @@
-import { startDrag } from "../editor/drag.ts";
+import { isMenuPress, startDrag } from "../editor/drag.ts";
 import { seek } from "../editor/playback.ts";
 import { selectClips } from "../editor/selection.ts";
 import { editor } from "../editor/state.ts";
@@ -9,7 +9,7 @@ import { innerElement, timeAtPointer } from "./scale.ts";
 /** Dragging over empty space selects the clips it touches. A click there moves the playhead. */
 export function startMarquee(start: PointerEvent): void {
   const target = start.target as Element;
-  if (start.button || !target.closest(".lane")) return;
+  if (isMenuPress(start) || !target.closest(".lane")) return;
   if (target.closest(".clip, .animation-bar")) return;
   const time = timeAtPointer(start);
   const kept = start.shiftKey ? [...editor.selection] : [];

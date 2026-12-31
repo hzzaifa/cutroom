@@ -24,16 +24,23 @@
 }
 
 #popover:has(> .menu) {
-  width: 180px;
+  width: 200px;
   padding: 5px;
 }
 
 .menu button {
-  display: block;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
   width: 100%;
   padding: 5px 9px;
   border-radius: 6px;
   text-align: left;
+}
+
+.menu kbd {
+  font: inherit;
+  color: var(--dim);
 }
 
 .menu button:is(:hover, :focus-visible) {

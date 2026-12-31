@@ -1,13 +1,14 @@
 /** The timeline: tracks with clips, the ruler and the playhead. */
 import type { ClipInput } from "@cutroom/contracts/operations";
 import { addClip, uploadFiles } from "../editor/actions.ts";
-import { startDrag } from "../editor/drag.ts";
+import { isMenuPress, startDrag } from "../editor/drag.ts";
 import { emit, on } from "../editor/events.ts";
 import { pause, play, seek } from "../editor/playback.ts";
-import { editor, isLoaded, openSceneClip } from "../editor/state.ts";
+import { editor, findTrack, isLoaded, openSceneClip } from "../editor/state.ts";
 import { h, query } from "../lib/dom.ts";
 import { onThemeChange } from "../lib/theme.ts";
 import { toast } from "../lib/toast.ts";
+import { openEmptyMenu, openMarkerMenu, openNoteMenu, openRulerMenu } from "../menus/emptyMenus.ts";
 import { CLIP_DRAG_TYPE } from "../panel/panelItem.ts";
 import { animationRows } from "./animationRow.ts";
 import { clipElements, forgetDeletedClips, pulseClips } from "./clipElement.ts";
@@ -75,6 +76,7 @@ export function initTimeline(): void {
     },
     { passive: false },
   );
+  scroll.addEventListener("contextmenu", openMenu);
   acceptDrops(scroll);
   initSplitter();
 
@@ -129,14 +131,25 @@ function drawMarks(): void {
   const { markers, notes } = editor.project;
   const at = (time: number) => `left:${toPixels(time)}px`;
   query(".marks").replaceChildren(
-    ...markers.map(({ t, label }) => h("div", { class: "marker", style: at(t) }, label)),
-    ...notes.map(({ t, text, reply, done }) => {
+    ...markers.map((marker) => {
+      const words = h("div", { class: "marker", style: at(marker.t) }, marker.label);
+      words.oncontextmenu = (event) => openMarkerMenu(event, marker, words);
+      return words;
+    }),
+    ...notes.map((note) => {
+      const { t, text, reply, done } = note;
       const show = () => {
         seek(t);
         toast(reply ? `${text}  →  ${reply}` : text);
       };
       const className = `pin${done ? " done" : ""}`;
-      return h("div", { class: className, title: text, style: at(t), onclick: show });
+      return h("div", {
+        class: className,
+        title: text,
+        style: at(t),
+        onclick: show,
+        oncontextmenu: (event) => openNoteMenu(event, note),
+      });
     }),
   );
 }
@@ -154,7 +167,7 @@ function movePlayhead(): void {
 
 /** Dragging along the ruler moves the playhead. Playback goes on after. */
 function scrub(event: PointerEvent): void {
-  if ((event.target as Element).closest(".pin, .corner")) return;
+  if (isMenuPress(event) || (event.target as Element).closest(".pin, .corner")) return;
   const wasPlaying = editor.isPlaying;
   pause();
   seek(timeAtPointer(event));
@@ -164,6 +177,16 @@ function scrub(event: PointerEvent): void {
       if (wasPlaying) play();
     },
   });
+}
+
+/** For what has no menu of its own: the ruler, and places without a clip. */
+function openMenu(event: MouseEvent): void {
+  const target = event.target as Element;
+  event.preventDefault();
+  if (!isLoaded() || target.closest(".corner, .animation-row")) return;
+  const time = Math.max(0, snapTime(timeAtPointer(event)).time);
+  if (target.closest(".ruler")) openRulerMenu(event, time);
+  else openEmptyMenu(event, { time, track: findTrack(rowAt(event)?.dataset.track) });
 }
 
 /** Files from the computer, and items from the panel on the left. */

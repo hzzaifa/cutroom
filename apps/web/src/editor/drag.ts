@@ -3,6 +3,9 @@ import { beginDrag, endDrag } from "./project.ts";
 /** Smaller movements are clicks, in pixels. */
 const THRESHOLD = 3;
 
+/** A press that opens a menu: the right button, or Ctrl and a click. */
+export const isMenuPress = ({ button, ctrlKey }: MouseEvent): boolean => button !== 0 || ctrlKey;
+
 export interface DragHandlers {
   move(dx: number, dy: number, event: PointerEvent): void;
   /** `moved` is false for a click. */

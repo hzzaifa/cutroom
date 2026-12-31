@@ -1,12 +1,15 @@
 import type { Clip, Track } from "@cutroom/contracts/project";
 import { seek } from "../editor/playback.ts";
+import { beginDrag, change, endDrag } from "../editor/project.ts";
 import { selectClips, selectInScene } from "../editor/selection.ts";
-import { clipEnd, editor, findAsset, findClip } from "../editor/state.ts";
+import { clipEnd, editor, findAsset, findClip, hasSound } from "../editor/state.ts";
 import { h } from "../lib/dom.ts";
+import { editInPlace } from "../lib/editInPlace.ts";
+import { openClipMenu } from "../menus/clipMenu.ts";
 import { SETTLED } from "../inspector/layerList.ts";
 import { startClipDrag } from "./clipDrags.ts";
 import { updateFilmstrip } from "./filmstrip.ts";
-import { requireClip, toPixels } from "./scale.ts";
+import { requireClip, snapTime, timeAtPointer, toPixels } from "./scale.ts";
 import { createWaveform } from "./waveform.ts";
 
 const AUDIO_WAVE_HEIGHT = 24;
@@ -43,7 +46,7 @@ export function drawClip(clip: Clip, track: Track): HTMLElement {
   placeClipElement(root, clip);
   name.textContent = describeClip(clip);
   details.replaceChildren(...filmMarks(clip, width), ...keyframeMarks(clip));
-  if (clip.type === "audio" || (clip.type === "video" && findAsset(clip.asset)?.hasAudio)) {
+  if (hasSound(clip)) {
     const height = track.kind === "audio" ? AUDIO_WAVE_HEIGHT : VIDEO_WAVE_HEIGHT;
     details.append(createWaveform(clip, width, height));
   }
@@ -82,6 +85,7 @@ function createClipElement(id: string): ClipParts {
       class: "clip",
       onpointerdown: (event) => startClipDrag(event, id),
       ondblclick: () => toggleScene(requireClip(id)),
+      oncontextmenu: (event) => openMenu(event, requireClip(id)),
     },
     strip,
     name,
@@ -90,6 +94,29 @@ function createClipElement(id: string): ClipParts {
     h("div", { class: "edge end" }),
   );
   return { root, strip, name, details };
+}
+
+function openMenu(event: MouseEvent, clip: Clip): void {
+  const openLabel = editor.openScene === clip.id ? "Close scene" : "Open scene";
+  openClipMenu(event, clip, {
+    time: snapTime(timeAtPointer(event), [clip.id]).time,
+    first: [
+      clip.type === "scene" && [openLabel, () => toggleScene(clip)],
+      ["Rename", () => renameClip(clip)],
+    ],
+  });
+}
+
+function renameClip({ id, name }: Clip): void {
+  const words = parts.get(id)?.name;
+  if (!words) return;
+  /* An agent's change would draw over the field. */
+  beginDrag();
+  editInPlace(words, {
+    value: name,
+    save: (typed) => change({ op: "updateClip", id, patch: { name: typed } }, { label: "Rename" }),
+    done: endDrag,
+  });
 }
 
 /** Shows or hides the lanes with the animations inside a scene. */

@@ -15,6 +15,8 @@ export interface Box {
   height: number;
 }
 
+type Point = Pick<MouseEvent, "clientX" | "clientY">;
+
 const MARGIN = 48;
 
 export const viewport = { zoom: 1, x: 0, y: 0 };
@@ -111,13 +113,20 @@ export function layerBox(clip: Clip, n: number): Box | null {
   };
 }
 
-/** A point on screen as a point inside the scene: `layerBox` the other way around. */
-function toScenePoint(clip: Clip, clientX: number, clientY: number): [x: number, y: number] {
+/** A point on screen, in pixels of the video from the centre of the frame. */
+export function toFramePoint({ clientX, clientY }: Point): [x: number, y: number] {
   const stage = stageElement().getBoundingClientRect();
   const { width, height } = editor.project;
-  const fromCentreX = (clientX - stage.x - viewport.x) / viewport.zoom - width / 2;
-  const fromCentreY = (clientY - stage.y - viewport.y) / viewport.zoom - height / 2;
-  const [x, y] = transformPoint(matrixOf(clip).inverse(), fromCentreX, fromCentreY);
+  return [
+    (clientX - stage.x - viewport.x) / viewport.zoom - width / 2,
+    (clientY - stage.y - viewport.y) / viewport.zoom - height / 2,
+  ];
+}
+
+/** A point on screen as a point inside the scene: `layerBox` the other way around. */
+function toScenePoint(clip: Clip, point: Point): [x: number, y: number] {
+  const { width, height } = editor.project;
+  const [x, y] = transformPoint(matrixOf(clip).inverse(), ...toFramePoint(point));
   return [x + width / 2, y + height / 2];
 }
 
@@ -127,7 +136,9 @@ export function layerElementsAt(
   clientX: number,
   clientY: number,
 ): (HTMLElement | SVGElement)[] {
-  const elements = sceneDocument(clip)?.elementsFromPoint(...toScenePoint(clip, clientX, clientY));
+  const elements = sceneDocument(clip)?.elementsFromPoint(
+    ...toScenePoint(clip, { clientX, clientY }),
+  );
   return (elements ?? []).flatMap(
     (element) => element.closest<HTMLElement | SVGElement>("[data-cr]") ?? [],
   );

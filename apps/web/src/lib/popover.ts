@@ -30,21 +30,44 @@ export function openPopover(
   element.querySelector<HTMLElement>("input, textarea")?.focus();
 }
 
-export type MenuItem = [label: string, run: () => void] | "line";
+/** `keys` shows the shortcut that does the same. */
+export type MenuItem = [label: string, run: () => void, keys?: string] | "line";
+/** `false` leaves an item out. */
+export type MenuEntry = MenuItem | false | undefined;
+
+/** Lines only stand between items, whatever was left out around them. */
+const tidyLines = (entries: MenuEntry[]): MenuItem[] =>
+  entries
+    .filter((entry) => entry !== false && entry !== undefined)
+    .filter(
+      (item, index, all) =>
+        item !== "line" || (index > 0 && index < all.length - 1 && all[index + 1] !== "line"),
+    );
+
+export const pointAsAnchor = ({ clientX, clientY }: MouseEvent) => ({
+  getBoundingClientRect: () => new DOMRect(clientX, clientY),
+});
+
+/** Opens a menu for a right click, instead of the browser's. */
+export function openMenuAt(event: MouseEvent, items: MenuEntry[]): void {
+  event.preventDefault();
+  event.stopPropagation();
+  openMenu({ x: event.clientX, y: event.clientY }, items);
+}
 
 /** A menu at the pointer, or under a button. */
-export function openMenu(at: { x: number; y: number }, items: MenuItem[]): void {
+export function openMenu(at: { x: number; y: number }, entries: MenuEntry[]): void {
   const menu = h(
     "div",
     { class: "menu", role: "menu" },
-    items.map((item) => {
+    tidyLines(entries).map((item) => {
       if (item === "line") return h("hr");
-      const [label, run] = item;
+      const [label, run, keys] = item;
       const onclick = () => {
         closePopover();
         run();
       };
-      return h("button", { role: "menuitem", onclick }, label);
+      return h("button", { role: "menuitem", onclick }, label, keys && h("kbd", {}, keys));
     }),
   );
   menu.onkeydown = moveWithArrows;

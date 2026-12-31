@@ -5,6 +5,7 @@ import { change } from "../editor/project.ts";
 import { selectClips } from "../editor/selection.ts";
 import { editor, findClip, formatProjectTime } from "../editor/state.ts";
 import { h, type Child } from "../lib/dom.ts";
+import { openNoteMenu } from "../menus/emptyMenus.ts";
 import { emptyState } from "./emptyState.ts";
 
 export function notesTab(): Child[] {
@@ -39,7 +40,11 @@ function noteItem(note: Note): HTMLElement {
     );
   return h(
     "div",
-    { class: `note${note.done ? " done" : ""}`, onclick: show },
+    {
+      class: `note${note.done ? " done" : ""}`,
+      onclick: show,
+      oncontextmenu: (event) => openNoteMenu(event, note),
+    },
     h(
       "header",
       {},

@@ -71,6 +71,9 @@ export const selectedClips = (): Clip[] =>
 
 export const openSceneClip = (): Clip | undefined => findClip(editor.openScene);
 
+export const hasSound = ({ type, asset }: Clip): boolean =>
+  type === "audio" || (type === "video" && Boolean(findAsset(asset)?.hasAudio));
+
 export const clipEnd = (clip: Clip): number => clip.start + clip.dur;
 
 export const frameLength = (): number => 1 / editor.project.fps;

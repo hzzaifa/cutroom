@@ -1,10 +1,12 @@
 /** The canvas: pick, move and scale clips, or go inside a scene and work on its elements. */
+import { isMenuPress } from "../editor/drag.ts";
 import { on } from "../editor/events.ts";
 import { pause } from "../editor/playback.ts";
 import { selectClips, selectInScene } from "../editor/selection.ts";
 import { editor, findClip, findTrack, isLoaded, openSceneClip } from "../editor/state.ts";
 import { h, query } from "../lib/dom.ts";
-import { clipAt, layerAt } from "./hitTest.ts";
+import { openStageMenu } from "../menus/stageMenu.ts";
+import { clipAt, hasOwnText, layerAt } from "./hitTest.ts";
 import { drawOverlay, setHoveredLayer } from "./overlay.ts";
 import { retypeClip, retypeLayer, stopTyping } from "./retype.ts";
 import { startLayerMove, startMove } from "./stageDrags.ts";
@@ -37,6 +39,7 @@ export function initStage(): void {
   const overlay = overlayElement();
   overlay.addEventListener("pointerdown", press);
   overlay.addEventListener("dblclick", open);
+  overlay.addEventListener("contextmenu", openStageMenu);
   overlay.addEventListener("pointerleave", () => setHoveredLayer(null));
   overlay.addEventListener("pointermove", (event) => {
     if (editor.drags || editor.isPlaying || !isLoaded()) return;
@@ -46,7 +49,7 @@ export function initStage(): void {
 }
 
 function press(event: PointerEvent): void {
-  if (event.button || stopTyping()) return;
+  if (isMenuPress(event) || stopTyping()) return;
   pause();
   const scene = openSceneClip();
   if (scene && isOnScreen(scene)) {
@@ -72,11 +75,6 @@ function open(event: MouseEvent): void {
   selectInScene(clip.id, layer && { n: layer.n, name: layer.name });
   if (layer && hasOwnText(layer.element)) retypeLayer(clip, layer);
 }
-
-const hasOwnText = (element: Element): boolean =>
-  [...element.childNodes].some(
-    (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
-  );
 
 /** Shows which scene is open, and what to do there. */
 function drawCrumb(): void {

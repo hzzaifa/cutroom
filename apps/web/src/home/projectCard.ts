@@ -3,6 +3,7 @@ import type { ProjectSummary } from "@cutroom/contracts/project";
 import { thumbnailUrl } from "../editor/state.ts";
 import { createProjectApi } from "../lib/api.ts";
 import { h } from "../lib/dom.ts";
+import { editInPlace } from "../lib/editInPlace.ts";
 import { iconButton } from "../lib/icons.ts";
 import { openMenu, type MenuItem } from "../lib/popover.ts";
 import { toast, toastError } from "../lib/toast.ts";
@@ -72,17 +73,12 @@ function menuItems(
   ];
 }
 
-/** Puts a field where the name is. Enter or a click elsewhere saves, Escape doesn't. */
 function editName(
   link: HTMLElement,
   { slug, name }: ProjectSummary,
   refresh: () => Promise<void>,
 ): void {
-  const input = h("input", { class: "card-name", value: name, "aria-label": "Name" });
-  input.onblur = () => {
-    const typed = input.value.trim();
-    input.replaceWith(link);
-    if (!typed || typed === name) return;
+  const save = (typed: string) => {
     link.textContent = typed;
     createProjectApi(slug)
       .apply({ ops: [{ op: "updateProject", patch: { name: typed } }], label: "Rename" })
@@ -92,12 +88,7 @@ function editName(
       })
       .finally(() => void refresh());
   };
-  input.onkeydown = ({ key }) => {
-    if (key === "Escape") input.value = name;
-    if (key === "Escape" || key === "Enter") input.blur();
-  };
-  link.replaceWith(input);
-  input.select();
+  editInPlace(link, { value: name, save });
 }
 
 /** The first clip that has a picture, or the empty frame. */
